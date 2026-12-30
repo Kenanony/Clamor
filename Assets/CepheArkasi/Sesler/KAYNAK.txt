@@ -1,0 +1,3 @@
+Sesler gerçek kayıtlardan kuruldu: "game-sound-effects" 0.2.6 npm paketindeki CC0 1.0 (serbest) kayıtlar.
+Paketin bildirdiği asıl kaynaklar: Kenney (kenney.nl), OpenGameArt ve FSD50K/Freesound yazarları. Atıf zorunlu değildir.
+Kesme, katmanlama ve yankı: sesler.py

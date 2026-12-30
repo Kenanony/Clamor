@@ -1,0 +1,6 @@
+{
+    "name": "CepheArkasi.Core",
+    "rootNamespace": "CepheArkasi.Core",
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

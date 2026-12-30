@@ -1,0 +1,6 @@
+{
+    "name": "CepheArkasi.Oyun",
+    "rootNamespace": "CepheArkasi.Oyun",
+    "references": ["CepheArkasi.Core", "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
+    "autoReferenced": true
+}
