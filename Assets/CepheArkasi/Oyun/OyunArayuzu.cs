@@ -20,7 +20,7 @@ namespace CepheArkasi.Oyun
         bool Plan => M.Durum == MacDurumu.Planlama || M.Durum == MacDurumu.IkinciHatPlanlama;
         bool Bitti => M.Durum == MacDurumu.Kazanildi || M.Durum == MacDurumu.Kaybedildi;
 
-        Label ipucu, saat, hava, butce, uyari, haber, imlec, hatDurumu; Button durdur, cekil, hiz; VisualElement brifing, sonuc, tahminKutusu, insaSatiri, yanKutu, yanIc; Label yanBaslik;
+        Label ipucu, saat, hava, butce, uyari, haber, imlec, hatDurumu; Button durdur, cekil, hizliCekil, hiz; VisualElement brifing, sonuc, tahminKutusu, insaSatiri, yanKutu, yanIc; Label yanBaslik;
         public Button BaslatDugmesi { get; private set; } public Button InsaDugmesi { get; private set; } public Button RaporDugmesi { get; private set; } Button gunlukDugmesi;
         public readonly Dictionary<InsaatAraci, Button> Araclar = new Dictionary<InsaatAraci, Button>();
         readonly List<Etiket> etiketler = new List<Etiket>(); bool brifingAcik = true; string yanTur = "", yanIz = ""; string uyariMetni = ""; float uyariSonu;
@@ -48,7 +48,8 @@ namespace CepheArkasi.Oyun
             butce = Stil.Yaz(u, "", 18f, true); butce.enableRichText = true; butce.style.flexGrow = 1f;
             hiz = Stil.Dugme(u, "1x", () => { o.Hiz = o.Hiz >= 3f ? 1f : o.Hiz + 1f; Tik(); }, 17f, null, "Oyun hızı");
             durdur = Stil.Dugme(u, "Durdur", () => { M.DurdurmayiDegistir(); Tik(); }, 17f, null, "Boşluk tuşu");
-            cekil = Stil.Dugme(u, "Geri çekil", () => { if (M.GeriCekil()) Tik(); }, 17f, Stil.Mavi, "Maç başına bir kez: birliklerinin dörtte üçüyle ikinci hatta geçersin");
+            cekil = Stil.Dugme(u, "Geri çekil", () => { if (M.GeriCekil()) Tik(); }, 17f, Stil.Mavi, "Maç başına bir kez: birliklerinin dörtte üçüyle ikinci hatta geçersin, savaş durur ve yeniden dizilirsin");
+            hizliCekil = Stil.Dugme(u, "Hızlı çekil", () => { string e = M.HizliHatEngeli; if (e != null || !M.HizliHatCekil()) Hata(e); else { S.Temizle(); Tik(); } }, 17f, Stil.Kirmizi, "Aynı çekilme hakkıyla: bütün cephe savaş durmadan ikinci hatta koşar, birliklerin %85'i kurtulur ve kendiliğinden yerleşir");
             Stil.Dugme(u, "Menü", () => Sahne.Ac("AnaMenu"), 17f);
             tahminKutusu = Stil.Kutu(kok, 6f); tahminKutusu.style.position = Position.Absolute; tahminKutusu.style.top = 72f; tahminKutusu.style.left = 12f; tahminKutusu.style.flexDirection = FlexDirection.Row; tahminKutusu.style.alignItems = Align.Center; Stil.Yaz(tahminKutusu, "Hava tahminin:  ", 14f, false, Stil.Soluk);
             foreach (HavaDurumu h in new[] { HavaDurumu.Acik, HavaDurumu.Yagmur, HavaDurumu.Sis, HavaDurumu.Firtina }) { var q = h; Stil.Dugme(tahminKutusu, Mac.HavaAdi(h), () => { M.HavaTahminEt(q); Tik(); }, 13f, null, "Haritadaki işaretleri oku: kendi tahminin yanılma payını %30'dan %20'ye indirir"); }
@@ -59,10 +60,11 @@ namespace CepheArkasi.Oyun
         void AltCubuk()
         {
             var u = new VisualElement(); u.pickingMode = PickingMode.Ignore; u.style.position = Position.Absolute; u.style.bottom = 14f; u.style.left = 0f; u.style.right = 0f; u.style.alignItems = Align.Center; kok.Add(u);
-            insaSatiri = Stil.Kutu(u, 8f); insaSatiri.style.flexDirection = FlexDirection.Row; insaSatiri.style.alignItems = Align.Stretch; insaSatiri.style.marginBottom = 8f; Stil.Goster(insaSatiri, false);
+            insaSatiri = Stil.Kutu(u, 8f); insaSatiri.style.flexDirection = FlexDirection.Row; insaSatiri.style.alignItems = Align.Stretch; insaSatiri.style.marginBottom = 8f; insaSatiri.style.flexWrap = Wrap.Wrap; insaSatiri.style.justifyContent = Justify.Center; insaSatiri.style.maxWidth = 1500f; Stil.Goster(insaSatiri, false);
             void A(InsaatAraci a, string m, string alt, string ip) { var d = Araclar[a] = Stil.Dugme(insaSatiri, m + "\n<size=13><color=#b3ab94>" + alt + "</color></size>", () => { o.Insaat.Sec(a); S.Temizle(); Tik(); }, 16f, null, ip); d.enableRichText = true; d.style.minWidth = 118f; d.style.height = 52f; }
             string B(YapiTuru t) { M.YapiBedeli(t, out float c, out float k); return $"{c:0} çelik · {k:0} kereste"; }
             A(InsaatAraci.Maden, "Maden", B(YapiTuru.Maden), "Yalnız kömür yatağına kurulur. Trenin ve fabrikanın yakıtını çıkarır."); A(InsaatAraci.Fabrika, "Fabrika", B(YapiTuru.Fabrika), "Kömürü trenin taşıyacağı yüke çevirir."); A(InsaatAraci.Istasyon, "İstasyon", B(YapiTuru.Istasyon), "Trenin yükü indirdiği yer. Yakın cepheler yükü tam alır."); A(InsaatAraci.Ray, "Ray döşe", "metreyle", "Yapıdan yapıya tıklayarak güzergâhı çiz: maden, fabrika, istasyon.");
+            A(InsaatAraci.Asfalt, "Asfalt döşe", "yolu hızlandırır", "100 metresi 1,2 çelik ve 0,8 kereste. Toprak yolun üstüne tıkla ya da basılı tutup sürükle. Asfaltta kamyon ve tanklar çok daha hızlı gider, ikmal kamyonu daha çok yük taşır, yağmurdan etkilenmez.");
             A(InsaatAraci.Kisla, "Kışla", B(YapiTuru.Kisla), "Yeni asker birlikleri yetiştirir. Uzman sınıfların sınırını 2 artırır."); A(InsaatAraci.TankFabrikasi, "Tank fabrikası", B(YapiTuru.TankFabrikasi), "Orta ve ağır tank üretir."); A(InsaatAraci.UcakFabrikasi, "Uçak fabrikası", B(YapiTuru.UcakFabrikasi), "Avcı ve bombardıman uçağı üretir."); A(InsaatAraci.Sok, "Sök", "malzeme döner", "Yapı ya da ray söker.");
             var s = Stil.Sira(u); InsaDugmesi = Stil.Dugme(s, "İNŞA ET", () => { InsaAc(!InsaAcik); Tik(); }, 20f); RaporDugmesi = Stil.Dugme(s, "RAPORLAR", () => { YanAc("rapor"); Tik(); }, 20f); gunlukDugmesi = Stil.Dugme(s, "GÜNLÜK", () => { YanAc("gunluk"); Tik(); }, 20f);
             foreach (var d in new[] { InsaDugmesi, RaporDugmesi, gunlukDugmesi }) { d.style.height = 46f; d.style.minWidth = 150f; }
@@ -188,7 +190,7 @@ namespace CepheArkasi.Oyun
             string Y(string a, string d) => $"{a} {R(d, Stil.Sari)}  ·  ";
             butce.text = (Plan ? Y("Asker puanı", (M.AskerPuani + M.YerlesecekBirlik).ToString()) : "") + (Plan ? Y("Hava puanı", M.HavaPuani.ToString()) : "") + Y("İkmal puanı", M.IkmalPuani.ToString()) + Y("Çelik", M.Celik.ToString("0")) + $"Kereste {R(M.Kereste.ToString("0"), Stil.Sari)}";
             hiz.text = o.Hiz <= 0f ? "Bekliyor" : $"{o.Hiz:0}x"; durdur.text = M.Durduruldu ? $"Devam ({M.KalanDurdurma:0} sn)" : $"Durdur ({M.KalanDurdurma:0} sn)"; durdur.SetEnabled(savas && (M.Durduruldu || M.KalanDurdurma > 0f)); Stil.Renk(durdur, M.Durduruldu ? Stil.Kirmizi : Duz);
-            cekil.text = M.Ayar.Cikarma ? "Gemilere al" : "Geri çekil"; Stil.Goster(cekil, savas && M.CekilmeHakki); Stil.Goster(BaslatDugmesi, Plan && !brifingAcik); BaslatDugmesi.text = M.Durum == MacDurumu.IkinciHatPlanlama ? "İKİNCİ HATTI BAŞLAT" : M.Ayar.Cikarma ? "ÇIKARMAYI BAŞLAT" : "SAVAŞI BAŞLAT"; BaslatDugmesi.SetEnabled(M.Bolgeler.Any(b => b.Kuvvet > 0));
+            cekil.text = M.Ayar.Cikarma ? "Gemilere al" : "Geri çekil"; Stil.Goster(cekil, savas && M.CekilmeHakki); Stil.Goster(hizliCekil, savas && M.HizliHatEngeli == null); Stil.Goster(BaslatDugmesi, Plan && !brifingAcik); BaslatDugmesi.text = M.Durum == MacDurumu.IkinciHatPlanlama ? "İKİNCİ HATTI BAŞLAT" : M.Ayar.Cikarma ? "ÇIKARMAYI BAŞLAT" : "SAVAŞI BAŞLAT"; BaslatDugmesi.SetEnabled(M.Bolgeler.Any(b => b.Kuvvet > 0));
             string uy = Time.unscaledTime < uyariSonu ? uyariMetni : M.Durduruldu ? "DURDURULDU" : M.Dalgalar.Count > 0 ? "BOMBARDIMAN GELİYOR: " + string.Join(", ", M.Dalgalar.Select(d => Hedef.Ad(M, d.Hedef))) : ""; uyari.text = uy; Stil.Goster(uyari, uy.Length > 0);
             bool hv = savas && Time.unscaledTime - o.SonOlayZamani < 6f && M.Dalgalar.Count == 0; haber.text = o.SonOlay; Stil.Goster(haber, hv);
             Insaat(); Yan(savas); PanelYenile();

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace CepheArkasi.Oyun
 {
-    public enum InsaatAraci { Yok, Maden, Fabrika, Istasyon, Ray, Sok, Kisla, TankFabrikasi, UcakFabrikasi }
+    public enum InsaatAraci { Yok, Maden, Fabrika, Istasyon, Ray, Sok, Kisla, TankFabrikasi, UcakFabrikasi, Asfalt }
 
     /// <summary>Oyuncunun yapı yerleştirmesi, ray güzergâhını çizmesi ve sökmesi. Bedeli ve kuralları Core belirler, araziyi burası ölçer.</summary>
     public sealed class InsaatKipi : MonoBehaviour
@@ -39,8 +39,8 @@ namespace CepheArkasi.Oyun
             if (Arac == a) a = InsaatAraci.Yok;
             Arac = a; zincir = false; Aciklama = "";
             if (hayalet != null) Destroy(hayalet);
-            onizleme.Gizle();
-            if (a == InsaatAraci.Yok || a == InsaatAraci.Ray || a == InsaatAraci.Sok) return;
+            onizleme.Gizle(); AsfaltIsigi(null);
+            if (a == InsaatAraci.Asfalt || a == InsaatAraci.Yok || a == InsaatAraci.Ray || a == InsaatAraci.Sok) return;
             hayalet = Kur(Model(Turu(a)), Vector3.zero, 0f, Kaydirma(Turu(a)));
             foreach (var r in hayalet.GetComponentsInChildren<Renderer>()) { var m = new Material[r.sharedMaterials.Length]; for (int i = 0; i < m.Length; i++) m[i] = hayaletMal; r.sharedMaterials = m; r.shadowCastingMode = ShadowCastingMode.Off; }
         }
@@ -92,7 +92,7 @@ namespace CepheArkasi.Oyun
             if (k != null && k.rKey.wasPressedThisFrame) aci = (aci + 45f) % 360f;
             if (!FareYeri(out var p)) { Aciklama = ""; if (hayalet != null) hayalet.SetActive(false); return; }
             bool tik = f.leftButton.wasPressedThisFrame;
-            if (Arac == InsaatAraci.Ray) RayKipi(p, tik); else if (Arac == InsaatAraci.Sok) SokKipi(p, tik); else YapiKipi(p, tik);
+            if (Arac == InsaatAraci.Ray) RayKipi(p, tik); else if (Arac == InsaatAraci.Sok) SokKipi(p, tik); else if (Arac == InsaatAraci.Asfalt) AsfaltKipi(p, f.leftButton.isPressed, tik); else YapiKipi(p, tik);
         }
 
         // ---------------- Yapı ----------------
@@ -106,6 +106,13 @@ namespace CepheArkasi.Oyun
             return p.z < z - 14f;
         }
 
+        YapiTuru kurulan;
+        /// <summary>Trenin yarı eni ve emniyet payı.</summary>
+        const float TrenPay = 2.7f; readonly Dictionary<YapiTuru, Engeller.Kutu> tabanlar = new Dictionary<YapiTuru, Engeller.Kutu>();
+        Engeller.Kutu Taban(YapiTuru t) { if (tabanlar.TryGetValue(t, out var k)) return k; var g = Instantiate(Model(t), new Vector3(0f, -500f, 0f), Quaternion.identity); Engeller.Olc(g.transform, out k); g.SetActive(false); Destroy(g); return tabanlar[t] = k; }
+        public List<List<Vector3>> RayYollari { get { var l = new List<List<Vector3>>(); foreach (var r in raylar.Values) if (r.Yol != null) l.Add(r.Yol); return l; } }
+        public readonly List<Gecit> Gecitler = new List<Gecit>();
+
         string AraziEngeli(Vector3 p, float yon, float kay, float yari)
         {
             if (!KendiTarafi(p)) return "Düşman tarafına kurulamaz";
@@ -117,15 +124,18 @@ namespace CepheArkasi.Oyun
             }
             if (az < 1.1f) return "Su üstüne kurulamaz";
             Vector3 orta = p + q * new Vector3(0f, 0f, -kay);
-            if (o.Engel.EvVar(orta, yari * 0.8f)) return "Burada ev var";
-            foreach (var y in o.Mac.Yapilar) { if (y.Tur == YapiTuru.Istasyon && Arac == InsaatAraci.Istasyon) continue; Vector3 c = YapiMerkezi(y.Tur); if (new Vector2(c.x - orta.x, c.z - orta.z).magnitude < yari + Yari(y.Tur) * 0.9f) return "Başka binaya çok yakın"; }
-            if (yari > 15f) foreach (var r in raylar.Values) foreach (var n in r.Yol) { Vector3 e = Quaternion.Inverse(q) * (n - orta); if (Mathf.Abs(e.x) < yari && e.z > -14f && e.z < (kay > 0f ? 10f : 13f)) return "Ray üstüne kurulamaz"; }
+            // Bütün denetimler binanın gerçek tabanıyla yapılır. Madenin yolu zaten yatakta biter; öbür binalar yolun üstüne oturamaz.
+            var tb = Taban(kurulan); bool Her(float pay, System.Func<Vector3, bool> f) { for (float x = tb.x0 - pay; x <= tb.x1 + pay; x += 2f) for (float z = tb.z0 - pay; z <= tb.z1 + pay; z += 2f) if (f(orta + q * new Vector3(x, 0f, z))) return true; return false; }
+            if (kurulan != YapiTuru.Maden && Her(1f, n => o.Engel.YolaUzaklik(n.x, n.z) < 0.2f)) return "Yol ya da pist üstüne kurulamaz";
+            if (Her(0.5f, n => o.Engel.Ev(n, 0f))) return "Burada ev var";
+            foreach (var y in o.Mac.Yapilar) { if (y.Tur == YapiTuru.Istasyon && Arac == InsaatAraci.Istasyon) continue; Vector3 c = YapiMerkezi(y.Tur); if (new Vector2(c.x - orta.x, c.z - orta.z).magnitude < yari + Yari(y.Tur) * 0.9f) return "Başka binaya çok yakın"; if (yapilar.TryGetValue(y, out var yg) && Her(3f, n => o.Engel.BuYapida(yg.transform.GetChild(0), n))) return "Başka binaya çok yakın"; }
+            foreach (var r in raylar.Values) foreach (var n in r.Yol) { Vector3 e = Quaternion.Inverse(q) * (n - orta); if (e.x > tb.x0 - TrenPay && e.x < tb.x1 + TrenPay && e.z > tb.z0 - TrenPay && e.z < tb.z1 + TrenPay) return "Ray üstüne kurulamaz"; }
             return cok - az > 17f ? "Burası uçurum gibi dik" : null;
         }
 
         void YapiKipi(Vector3 p, bool tik)
         {
-            var t = Turu(Arac);
+            var t = Turu(Arac); kurulan = t;
             if (t == YapiTuru.Maden) foreach (var y in o.Mac.KomurYataklari) if (new Vector2(y.X - p.x, y.Z - p.z).magnitude < 55f) p = o.Zemin(y.X, y.Z);
             var yer = new Nokta(p.x, p.z);
             float ilk = aci + (Mac.UretimBinasi(t) ? 180f : 0f);   // üretim binasının önü kameraya baksın
@@ -205,7 +215,7 @@ namespace CepheArkasi.Oyun
             Vector3 a = yol[0], b = yol[yol.Count - 1];
             if (!o.Mac.RayDose(new Nokta(a.x, a.z), new Nokta(b.x, b.z), uzunluk, kopru)) return null;
             var r = o.Mac.Raylar[o.Mac.Raylar.Count - 1];
-            o.Engel.Temizle(yol, 5f); o.Yar(yol); var g = new RayGorunumu(o, transform, null); g.Ciz(yol); raylar[r] = g;
+            o.Engel.Temizle(yol, 5f); o.Yar(yol); Gecit.Bul(o, yol, Gecitler); var g = new RayGorunumu(o, transform, null); g.Ciz(yol); raylar[r] = g; o.Engel.RayDegisti();
             return r;
         }
 
@@ -216,7 +226,7 @@ namespace CepheArkasi.Oyun
             if (Ekle(yol, u, k) != null) return true; SonEngel = "malzeme"; return false;
         }
         public string SonEngel { get; private set; }
-        public bool OtomatikYapi(YapiTuru t, Vector3 p, float yon) { sonAci = yon; bool k = AraziEngeli(p, yon, Kaydirma(t), Yari(t)) == null && o.Mac.YapiKur(t, new Nokta(p.x, p.z)); Esitle(); return k; }
+        public bool OtomatikYapi(YapiTuru t, Vector3 p, float yon) { sonAci = yon; kurulan = t; bool k = AraziEngeli(p, yon, Kaydirma(t), Yari(t)) == null && o.Mac.YapiKur(t, new Nokta(p.x, p.z)); Esitle(); return k; }
 
         /// <summary>Önce yumuşak dönüşü dener; engel varsa eğriyi düzleştirerek yeniden dener.</summary>
         List<Vector3> EnIyi(Vector3 a, Vector3 b, Vector3 yon, out string e, out float u, out float k)
@@ -226,6 +236,17 @@ namespace CepheArkasi.Oyun
             {
                 var y = Egri(a, b, yon, kol); e = Olc(y, out u, out k); if (e == null) return y;
                 if (ilk == null) { ilk = y; ie = e; iu = u; ik = k; }
+            }
+            // Bina ya da ev araya giriyorsa başka yönden çıkıp etrafından dolaşmayı dener.
+            if (ie == "Ray binanın içinden geçiyor" || ie == "Yol üstünde ev var")
+            {
+                List<Vector3> en = null; float eu = 1e9f, ek = 0f; Vector3 duz = b - a; duz.y = 0f; duz.Normalize();
+                foreach (float ac in new[] { 40f, -40f, 75f, -75f, 110f, -110f }) foreach (float kol in new[] { 0.45f, 0.8f }) for (int ters = 0; ters < 2; ters++)
+                {
+                    if (ters == 0 && yon.sqrMagnitude > 0.1f) continue; Vector3 d = Quaternion.Euler(0f, ac, 0f) * (ters == 0 ? duz : -duz); var y = ters == 0 ? Egri(a, b, d, kol) : Egri(b, a, d, kol); if (ters == 1) { y.Reverse(); if (yon.sqrMagnitude > 0.1f && y.Count > 2 && Vector3.Dot((y[1] - y[0]).normalized, yon) < 0.5f) continue; }
+                    if (Olc(y, out float yu, out float yk) == null && yu < eu) { en = y; eu = yu; ek = yk; }
+                }
+                if (en != null) { e = null; u = eu; k = ek; return en; }
             }
             e = ie; u = iu; k = ik; return ilk;
         }
@@ -272,7 +293,7 @@ namespace CepheArkasi.Oyun
 
         string Olc(List<Vector3> yol, out float uzunluk, out float kopru)
         {
-            uzunluk = 0f; kopru = 0f; string e = null; bool bina = false, ev = false, dik = false, tepe = false, karsi = false;
+            uzunluk = 0f; kopru = 0f; string e = null; bool bina = false, ev = false, dik = false, tepe = false, karsi = false, boyunca = false; float yolda = 0f;
             for (int i = 1; i < yol.Count; i++)
             {
                 Vector3 d = yol[i] - yol[i - 1]; float yatay = new Vector2(d.x, d.z).magnitude; uzunluk += d.magnitude;
@@ -280,13 +301,33 @@ namespace CepheArkasi.Oyun
                 if (z < 0.5f) kopru += yatay; else if (yol[i].y - z > 9f || z - yol[i].y > Yarma + 2.5f) tepe = true;
                 if (Mathf.Abs(d.y) / Mathf.Max(0.1f, yatay) > 0.26f) dik = true;
                 if (!KendiTarafi(yol[i])) karsi = true;
-                if (!ev && o.Engel.EvVar(yol[i], 2f)) ev = true;
-                if (!bina) foreach (var y in o.Mac.Yapilar) { Vector3 c = YapiMerkezi(y.Tur); if (new Vector2(c.x - yol[i].x, c.z - yol[i].z).magnitude < Yari(y.Tur) * (Mac.UretimBinasi(y.Tur) ? 0.95f : 0.8f)) bina = true; }
+                if (!ev && o.Engel.Ev(yol[i], 3f)) ev = true;
+                if (o.Engel.YolaUzaklik(yol[i].x, yol[i].z) < 0.5f && i > 2 && i < yol.Count - 3) { yolda += yatay; if (yolda > 30f) boyunca = true; } else yolda = 0f;
+                if (!bina && o.Engel.Yapida(yol[i], TrenPay)) bina = true;
             }
             if (uzunluk < 12f) e = "Çok kısa"; else if (uzunluk > 190f) e = "Tek seferde en çok 190 m";
-            else if (karsi) e = "Ray cephe hattını geçemez"; else if (ev) e = "Yol üstünde ev var"; else if (bina) e = "Yol binanın içinden geçiyor"; else if (dik || tepe) e = "Çok dik, güzergâhı dolaştır"; else if (kopru > 70f) e = "Su çok geniş";
+            else if (karsi) e = "Ray cephe hattını geçemez"; else if (ev) e = "Yol üstünde ev var"; else if (boyunca) e = "Ray yolun üstünden gidemez, yanından geç"; else if (bina) e = "Ray binanın içinden geçiyor"; else if (dik || tepe) e = "Çok dik, güzergâhı dolaştır"; else if (kopru > 70f) e = "Su çok geniş";
             return e;
         }
+
+        // ---------------- Asfalt ----------------
+
+        GameObject isik; Asfalt.Parca isikli;
+        void AsfaltIsigi(Asfalt.Parca p)
+        {
+            if (p == isikli) return; isikli = p; if (isik != null) Destroy(isik); isik = null; if (p == null) return;
+            isik = o.Asfalt.Serit(p, hayaletMal); isik.transform.position += Vector3.up * 0.25f; isik.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        /// <summary>İmlecin altındaki yol parçasını gösterir; basılı tutup sürükleyince peş peşe döşer.</summary>
+        void AsfaltKipi(Vector3 p, bool basili, bool tik)
+        {
+            var y = o.Asfalt.Yakin(p, 10f); if (y != null && !KendiTarafi(y.n[y.n.Count / 2])) y = null; if (y == null) { AsfaltIsigi(null); Uygun = false; Aciklama = "Asfalt döşemek için bir yolun üstüne gel"; if (tik) o.Ses?.Cal("hata"); return; }
+            string e = o.Mac.AsfaltEngeli(y.k); o.Mac.AsfaltBedeli(y.k, out float c, out float k); Uygun = e == null; Aciklama = e ?? $"{y.k.Uzunluk:0} m · {c:0.0} çelik · {k:0.0} kereste";
+            if (Uygun && basili && (tik || surukle)) { surukle = true; if (o.Mac.AsfaltDose(y.k)) { o.Ses?.Cal("kur", 0.6f); o.Efekt?.Toz(y.n[y.n.Count / 2], 1.6f); AsfaltIsigi(null); return; } } else if (tik && !Uygun) o.Ses?.Cal("hata"); if (!basili) surukle = false;
+            AsfaltIsigi(y.k.Asfalt ? null : y); hayaletMal.SetColor("_BaseColor", Uygun ? new Color(0.4f, 0.95f, 0.5f, 0.55f) : new Color(1f, 0.3f, 0.22f, 0.55f));
+        }
+        bool surukle;
 
         // ---------------- Sökme ----------------
 
@@ -312,16 +353,17 @@ namespace CepheArkasi.Oyun
             foreach (var y in o.Mac.Yapilar)
             {
                 if (yapilar.ContainsKey(y)) continue;
-                Duzle(y.Tur, o.Zemin(y.Yer.X, y.Yer.Z), sonAci); if (o.Yollar != null) o.Yollar.Kapat(new Vector3(y.Yer.X, 0f, y.Yer.Z) - Quaternion.Euler(0f, sonAci, 0f) * Vector3.forward * Kaydirma(y.Tur), Yari(y.Tur));
+                Duzle(y.Tur, o.Zemin(y.Yer.X, y.Yer.Z), sonAci); 
                 yapilar[y] = Kur(Model(y.Tur), o.Zemin(y.Yer.X, y.Yer.Z), sonAci, Kaydirma(y.Tur));
+                o.Engel.YapiEkle(yapilar[y].transform.GetChild(0));
                 Vector3 on = Quaternion.Euler(0f, sonAci, 0f) * Vector3.back; o.Engel.Temizle(new List<Vector3> { yapilar[y].transform.position, yapilar[y].transform.position + on * Kaydirma(y.Tur) }, y.Tur == YapiTuru.Istasyon ? 12f : 25f);
             }
             List<Yapi> sil = null;
             foreach (var y in yapilar) if (!o.Mac.Yapilar.Contains(y.Key)) (sil ?? (sil = new List<Yapi>())).Add(y.Key);
-            if (sil != null) foreach (var y in sil) { Destroy(yapilar[y]); yapilar.Remove(y); }
+            if (sil != null) foreach (var y in sil) { o.Engel.YapiSil(yapilar[y].transform.GetChild(0)); Destroy(yapilar[y]); yapilar.Remove(y); }
             List<RayKesimi> sr = null;
             foreach (var r in raylar) { r.Value.Kopuk(r.Key.Kopuk); if (!o.Mac.Raylar.Contains(r.Key)) (sr ?? (sr = new List<RayKesimi>())).Add(r.Key); }
-            if (sr != null) foreach (var r in sr) { raylar[r].Yok(); raylar.Remove(r); }
+            if (sr != null) { foreach (var r in sr) { raylar[r].Yok(); raylar.Remove(r); } for (int i = Gecitler.Count - 1; i >= 0; i--) { bool var = false; foreach (var r in raylar.Values) foreach (var n in r.Yol) if ((n - Gecitler[i].yer).sqrMagnitude < 36f) var = true; if (!var) { Destroy(Gecitler[i].g); Gecitler.RemoveAt(i); } } o.Engel.RayDegisti(); }
         }
 
         /// <summary>Trenin izleyeceği nokta dizisi; hat eksikse boş döner.</summary>

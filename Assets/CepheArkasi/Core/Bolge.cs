@@ -2,6 +2,9 @@ namespace CepheArkasi.Core
 {
     public enum ItmeAsamasi { KendiHatti, KarsiKiyi, DusmanDeposu }
 
+    /// <summary>Savunmada ön ve geri siper; çıkarmada taarruz ve ele geçen siperde tutunma.</summary>
+    public enum Mevzi { On, Geri }
+
     /// <summary>Bir cephe bölgesinin durumu.</summary>
     public sealed class Bolge
     {
@@ -27,6 +30,14 @@ namespace CepheArkasi.Core
         /// <summary>İtme emri verildiyse gidilen aşama; verilmediyse KendiHatti.</summary>
         public ItmeAsamasi Itme = ItmeAsamasi.KendiHatti;
         public float ItmeIlerleme;
+
+        public Mevzi Mevzi;
+        /// <summary>0'dan büyükse birlikler siper değiştiriyor.</summary>
+        public float MevziSaat;
+        /// <summary>Bombalanan düşman bu süre boyunca zayıftır.</summary>
+        public float SersemSaat;
+        /// <summary>Çıkarmada savunanın bizi gördüğü süre; yeterince uzayınca takviye yollar.</summary>
+        public float GorulenSaat; public bool FarkEdildi;
 
         public float GelenYuk;
         public float Carpan = 1f;
@@ -60,7 +71,7 @@ namespace CepheArkasi.Core
         }
 
         /// <summary>Siper yerinden kalkmadığı için itme sırasında sayılmaz.</summary>
-        public float Guc => (AskerGucu(Itiyor || Cikarma) + (Itiyor ? 0 : Siper)) * Carpan;
+        public float Guc => (AskerGucu(Itiyor || Cikarma) + (Itiyor ? 0 : Siper)) * Carpan * (MevziSaat > 0f ? 0.7f : 1f);
 
         /// <summary>Kayıp en kalabalık sınıftan verilir; eşitlikte tüfekliden.</summary>
         internal void Eksilt()

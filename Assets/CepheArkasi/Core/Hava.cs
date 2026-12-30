@@ -193,9 +193,19 @@ namespace CepheArkasi.Core
             if (b.DusmanKuvvet <= 0) return 0f;
             float g = b.DusmanBirlik + b.DusmanTank * Ayar.DusmanTankGucu;
             if (!Ayar.Cikarma && Islak) g -= 1f;
+            if (b.SersemSaat > 0f) g -= Ayar.SersemGuc;
+            g -= Ayar.YerTaarruzu * CepheUcagi(Array.IndexOf(Bolgeler, b));
             if (b == EnGuclu())
                 g -= DusmanZayifSaat > 0f ? Ayar.BaskinGuc : DusmanUretimSaat > 0f ? 1f : 0f;
             return Math.Max(0f, g);
+        }
+
+        /// <summary>Bu cephenin üstünde devriye uçan avcıların koruma puanı; siperlere alçaktan dalarlar.</summary>
+        public int CepheUcagi(int bolge)
+        {
+            int k = 0; if (bolge < 0 || !UcakKalkabilir) return 0;
+            foreach (var f in Filolar) if (f.Gorev == FiloGorevi.Devriye && f.Hedef == Hedef.Cephe + bolge && f.KalanSaat <= 0f) k += f.Koruma;
+            return k;
         }
 
         Bolge EnGuclu()
@@ -337,7 +347,7 @@ namespace CepheArkasi.Core
             {
                 var b = Bolgeler[d.Hedef - Hedef.Cephe];
                 if (Ayar.Cikarma) { if (hasar >= 1f && b.Kuvvet > 0) b.Eksilt(); Bildir(b.Ad + " bombalandı"); }
-                else { b.Dayaniklilik -= 20f * hasar; Bildir(b.Ad + " bombalandı"); if (b.Dayaniklilik <= 0f) { b.Dayaniklilik = 0f; BolgeDustu(b); } }
+                else { b.Dayaniklilik -= 20f * hasar * (b.Mevzi == Mevzi.Geri ? 0.5f : 1f); Bildir(b.Ad + " bombalandı"); if (b.Dayaniklilik <= 0f) { b.Dayaniklilik = 0f; BolgeDustu(b); } }
             }
             DalgaVurdu?.Invoke(d.Hedef, k, hasar);
         }

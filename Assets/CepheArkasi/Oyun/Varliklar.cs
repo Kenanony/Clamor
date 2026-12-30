@@ -14,7 +14,7 @@ namespace CepheArkasi.Oyun
     {
         public MilletVarligi[] milletler;   // Core.Millet sırasıyla, sonra düşman takımları: Almanya 1940, İngiltere 1944
         public GameObject maden, fabrika, istasyon, kisla, tankFabrikasi, ucakFabrikasi, lokomotif, yukVagonu, komurVagonu, bot, cikarmaTeknesi, rampa, mavna, ucaksavar, top, top25, kumTorbasi, basamak;
-        public Material duman, ates, rayDemiri, travers, balast, kopruDemiri, tas, hayalet;
+        public Material duman, ates, rayDemiri, travers, balast, kopruDemiri, tas, hayalet, asfalt, levha, pist, siperToprak;
         public AudioClip[] sesler;
 
         [Header("Grafik")]
@@ -33,7 +33,7 @@ namespace CepheArkasi.Oyun
     }
 
     [Serializable] public struct HaritaNoktasi { public float x, y, z, aci; public string ad; public Vector3 V => new Vector3(x, y, z); }
-    [Serializable] public sealed class HaritaYolu { public string tur; public HaritaNoktasi[] nokta; }
+    [Serializable] public sealed class HaritaYolu { public string tur; public float gen; public HaritaNoktasi[] nokta; }
 
     [Serializable]
     public sealed class HaritaVerisi
@@ -41,7 +41,7 @@ namespace CepheArkasi.Oyun
         public string ad;
         public HaritaNoktasi[] cephe, ikinci, bolge, etiket, yatak;
         public HaritaNoktasi depo, meydan, dusmanDepo;
-        public HaritaYolu[] rota;
+        public HaritaYolu[] rota, yol;
     }
 
     /// <summary>Sahneler arasında taşınan seçimler ve kayıtlı ilerleme.</summary>

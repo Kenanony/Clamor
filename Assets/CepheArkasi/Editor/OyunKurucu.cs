@@ -235,6 +235,10 @@ namespace CepheArkasi.EditorAraclari
             Material Bul(string ad) => malzeme.TryGetValue(ad, out var q) ? q : null;
             v.rayDemiri = Bul("Ray"); v.travers = Bul("Koyu ahsap"); v.balast = Bul("Balast"); v.kopruDemiri = Bul("Demir"); v.tas = Bul("Tas duvar");
             v.hayalet = Mal(Ort + "Hayalet.mat", Shader.Find("Universal Render Pipeline/Unlit"), m => { Seffaf(m, false); m.SetColor("_BaseColor", new Color(0.4f, 0.95f, 0.5f, 0.5f)); m.SetFloat("_Cull", 0f); });
+            v.levha = Mal(Ort + "Levha.mat", Lit, m => { m.SetColor("_BaseColor", new Color(0.82f, 0.80f, 0.74f)); m.SetFloat("_Smoothness", 0.2f); });
+            Material Toprak(string ad, Color c, float t) => Mal(Ort + ad + ".mat", Lit, m => { m.SetColor("_BaseColor", c); m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "pist_toprak.png")); m.SetTextureScale("_BaseMap", new Vector2(t, t)); m.SetFloat("_Smoothness", 0.04f); });
+            v.asfalt = Toprak("Asfalt", new Color(0.33f, 0.33f, 0.34f), 1f); v.asfalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "asfalt_doku.png")); v.asfalt.SetFloat("_Smoothness", 0.16f);
+            v.pist = Toprak("Pist", new Color(0.80f, 0.66f, 0.48f), 1f); v.siperToprak = Toprak("Siper toprak", new Color(0.70f, 0.53f, 0.36f), 1f);
             v.maden = P("maden"); v.fabrika = P("fabrika"); v.istasyon = P("ambar"); v.kisla = P("kisla"); v.tankFabrikasi = P("tankfab"); v.ucakFabrikasi = P("ucakfab");
             v.lokomotif = P("lok"); v.yukVagonu = P("vagon_y"); v.komurVagonu = P("vagon_k"); v.bot = P("bot"); v.cikarmaTeknesi = P("lca"); v.rampa = P("lca_rampa"); v.top25 = P("top25"); v.basamak = P("sandik"); v.mavna = P("mavna"); v.ucaksavar = P("aa"); v.top = P("top"); v.kumTorbasi = P("kumtorba");
             AskerVarligi[] Askerler(string m) => AskerKurucu.Askerler(m);
@@ -449,7 +453,7 @@ namespace CepheArkasi.EditorAraclari
                     foreach (var f in pf.GetComponentsInChildren<MeshFilter>()) { if (f.sharedMesh == null) continue; var w = f.sharedMesh.bounds; foreach (int i in Enumerable.Range(0, 8)) { Vector3 p = f.transform.localToWorldMatrix.MultiplyPoint3x4(w.center + Vector3.Scale(w.extents, new Vector3((i & 1) * 2 - 1, (i >> 1 & 1) * 2 - 1, (i >> 2 & 1) * 2 - 1))); if (ilk) { b = new Bounds(p, Vector3.zero); ilk = false; } else b.Encapsulate(p); } }
                     boy[q[0]] = b;
                 }
-                float o = F(q[5]), x0 = F(q[1]), z0 = F(q[3]); var d = Quaternion.Euler(0f, F(q[4]), 0f); Vector3 c = new Vector3(x0, 0f, z0) + d * new Vector3(b.center.x * o, 0f, b.center.z * o); float ex = Mathf.Min(b.extents.x * o, 24f) + 0.6f, ez = Mathf.Min(b.extents.z * o, 24f) + 0.6f; const float S = 9f;
+                float o = F(q[5]), x0 = F(q[1]), z0 = F(q[3]); var d = Quaternion.Euler(0f, F(q[4]), 0f); Vector3 c = new Vector3(x0, 0f, z0) + d * new Vector3(b.center.x * o, 0f, b.center.z * o); float ex = Mathf.Min(b.extents.x * o, 24f) + 0.6f, ez = Mathf.Min(b.extents.z * o, 24f) + 0.6f; const float S = 16f;
                 float yer = F(q[2]); int ci = Mathf.RoundToInt((c.x + 700f) / mx), cj = Mathf.RoundToInt((c.z + 420f) / mz), r = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mx), rz = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mz); if (yer < 1.2f) continue;
                 float y = (yer + 12f) / 92f; var ters = Quaternion.Inverse(d); say++;
                 for (int j = Mathf.Max(0, cj - rz); j <= Mathf.Min(R - 1, cj + rz); j++) for (int i = Mathf.Max(0, ci - r); i <= Mathf.Min(R - 1, ci + r); i++)

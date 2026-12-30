@@ -57,7 +57,7 @@ namespace CepheArkasi.Core
     public sealed class Vagon { public VagonYuku Yuk = VagonYuku.Cephane; public int Hedef = -1; }
 
     /// <summary>Yoldaki birlik. Kaynak ya da hedef -1 ise yedektir.</summary>
-    public sealed class Nakil { public int Kaynak, Hedef; public Sinif Sinif; public int Tank = -1; public float KalanSaat, ToplamSaat; public float Oran => ToplamSaat <= 0f ? 1f : 1f - Math.Max(0f, KalanSaat) / ToplamSaat; }
+    public sealed class Nakil { public bool Kosarak; public int Kaynak, Hedef; public Sinif Sinif; public int Tank = -1; public float KalanSaat, ToplamSaat; public float Oran => ToplamSaat <= 0f ? 1f : 1f - Math.Max(0f, KalanSaat) / ToplamSaat; }
 
     public sealed class Bombaci { public int Hedef = -1; public float KalanSaat; public bool Hazir => Hedef < 0 && KalanSaat <= 0f; }
 
@@ -122,7 +122,7 @@ namespace CepheArkasi.Core
             celik = 0f;
             if (t == YapiTuru.Kisla) yuk = (Sinif)tur == Sinif.Tufekli ? Ayar.TufekliUretim : Ayar.UzmanUretim;
             else if (t == YapiTuru.TankFabrikasi) { var b = Tanklar.Bilgi(Ayar.Millet, (TankTuru)tur); yuk = b.Uretim; celik = b.Celik; }
-            else { yuk = (UcakTuru)tur == UcakTuru.Avci ? Ayar.AvciUretim : Ayar.BombaciUretim; celik = (UcakTuru)tur == UcakTuru.Avci ? 1f : 2f; }
+            else { yuk = (UcakTuru)tur == UcakTuru.Avci ? Ayar.AvciUretim : Ayar.BombaciUretim; celik = (UcakTuru)tur == UcakTuru.Avci ? Ayar.AvciCelik : Ayar.BombaciCelik; }
         }
 
         /// <summary>Neden sipariş verilemediğini söyler; verilebiliyorsa null.</summary>
@@ -189,12 +189,12 @@ namespace CepheArkasi.Core
 
         // ---------------- Nakil ----------------
 
-        public int BosKamyon { get { int n = Ayar.NakliyeKamyonu; foreach (var k in Nakiller) if (k.Tank < 0) n--; return n; } }
+        public int BosKamyon { get { int n = Ayar.NakliyeKamyonu; foreach (var k in Nakiller) if (k.Tank < 0 && !k.Kosarak) n--; return n; } }
 
         public float TasimaSaati(int kaynak, int hedef, float yol)
         {
             float d = kaynak < 0 || hedef < 0 ? 1.5f : Math.Abs(kaynak - hedef);
-            return Ayar.KaydirmaSaat * (0.5f + 0.2f * d) * yol * (Islak ? 1.3f : 1f);
+            return Ayar.KaydirmaSaat * (0.5f + 0.2f * d) * yol * YolSuresi(kaynak, hedef);
         }
 
         int Yolda(int hedef, bool tank) { int n = 0; foreach (var k in Nakiller) if (k.Hedef == hedef && k.Tank >= 0 == tank) n++; return n; }
@@ -271,8 +271,10 @@ namespace CepheArkasi.Core
                 if (h < Bolgeler.Length)
                 {
                     var b = Bolgeler[h];
-                    if (b.DusmanTank > 0) { b.DusmanTank--; Bildir(b.Ad + ": düşman tankı bombayla vuruldu"); TankVuruldu?.Invoke(h); }
-                    else if (b.DusmanBirlik > 0) { b.DusmanBirlik--; Bildir(b.Ad + ": düşman birliği bombalandı"); }
+                    int tank = 0, birlik = 0;
+                    for (int v = 0; v < Ayar.BombaVurus; v++) if (b.DusmanTank > 0 && tank == 0) { b.DusmanTank--; tank++; TankVuruldu?.Invoke(h); } else if (b.DusmanBirlik > 0) { b.DusmanBirlik--; birlik++; }
+                    b.SersemSaat = Ayar.SersemSaat;
+                    Bildir(b.Ad + " bombalandı: " + (tank > 0 ? "1 tank" : "") + (tank > 0 && birlik > 0 ? " ve " : "") + (birlik > 0 ? birlik + " birlik" : "") + (tank + birlik > 0 ? " yok edildi" : "düşman dağıldı"));
                     BombaVurdu?.Invoke(h);
                 }
                 if (rastgele.NextDouble() < Ayar.BombaciKayip) { Bombacilar.RemoveAt(i); Bildir("Bombardıman uçağı geri dönemedi"); }

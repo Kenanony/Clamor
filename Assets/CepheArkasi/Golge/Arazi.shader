@@ -17,6 +17,7 @@ Shader "CepheArkasi/Arazi"
     HLSLINCLUDE
     #pragma target 4.6
     #include "Ortak.hlsl"
+    TEXTURE2D(_DuzMaske); SAMPLER(sampler_DuzMaske);
     TEXTURE2D(_Renk); SAMPLER(sampler_Renk); TEXTURE2D(_Ayrinti); SAMPLER(sampler_Ayrinti); TEXTURE2D(_AO);
     TEXTURE2D(_Cim); SAMPLER(sampler_Cim); TEXTURE2D(_Toprak); TEXTURE2D(_Kum); TEXTURE2D(_Kaya);
     CBUFFER_START(UnityPerMaterial)
@@ -54,7 +55,7 @@ Shader "CepheArkasi/Arazi"
     {
         float u = distance(w, _WorldSpaceCameraPos), s = 1 - smoothstep(170, 255, u); if (s <= 0 || _CepheMozaik < 1.5) return;
         float4 a = SAMPLE_TEXTURE2D_LOD(_Ayrinti, sampler_Ayrinti, HaritaUV(w), 0);
-        w.y += (Yukseklik(w.xz, a, saturate(u / 90) * 3) - 0.42) * _Kabarti * a.a * s;
+        w.y += (Yukseklik(w.xz, a, saturate(u / 90) * 3) - 0.42) * _Kabarti * a.a * s * (1 - SAMPLE_TEXTURE2D_LOD(_DuzMaske, sampler_DuzMaske, HaritaUV(w), 0).r);
     }
     V Yap(K a, K b, K c, float3 t) { V o; o.w = a.w * t.x + b.w * t.y + c.w * t.z; o.n = normalize(a.n * t.x + b.n * t.y + c.n * t.z); Kaydir(o.w, o.n); o.cs = 0; return o; }
     [domain("tri")] V domain(F f, OutputPatch<K, 3> p, float3 t : SV_DomainLocation) { V o = Yap(p[0], p[1], p[2], t); o.cs = TransformWorldToHClip(o.w); return o; }

@@ -45,14 +45,20 @@ namespace CepheArkasi.Core
 
         // Üretim: bedeller yük birimidir
         public float TabanUretim = 1.2f;
-        public float TufekliUretim = 3f, UzmanUretim = 4.5f, AvciUretim = 4f, BombaciUretim = 6f;
+        public float TufekliUretim = 3f, UzmanUretim = 4.5f, AvciUretim = 6f, BombaciUretim = 10f;
+        public float AvciCelik = 2f, BombaciCelik = 5f;
         public int KislaUzman = 2;
         public int BaslangicTank = 1, BaslangicAgirTank = 0;
         public int BolgeTankSiniri = 3;
         public int NakliyeKamyonu = 3;
         public int BombaciSiniri = 3;
         public float BombaUcusSaat = 0.4f, BombaBakimSaat = 1.5f;
-        public double BombaciKayip = 0.2;
+        public double BombaciKayip = 0.12;
+        /// <summary>Bir bombardıman seferinin yok ettiği birlik; vurulan cephede düşman bir süre sersemler.</summary>
+        public int BombaVurus = 2;
+        public float SersemSaat = 0.6f, SersemGuc = 1.5f;
+        /// <summary>Cepheyi koruyan filonun yer taarruzu: koruma başına düşen düşman gücü.</summary>
+        public float YerTaarruzu = 0.8f;
         public float TankAviSaat = 3f;
         public float EnAzCarpan = 0.5f;
 
@@ -78,6 +84,8 @@ namespace CepheArkasi.Core
         public float FabrikaCelik = 6f, FabrikaKereste = 4f;
         public float IstasyonCelik = 1f, IstasyonKereste = 3f;
         public float RayCelik = 1.6f, RayKereste = 1.6f;
+        /// <summary>100 metre asfaltın bedeli; toprak ve asfalt yolda süre ile kamyon verimi çarpanları.</summary>
+        public float AsfaltCelik = 1.2f, AsfaltKereste = 0.8f, ToprakSure = 1.15f, AsfaltSure = 0.6f, ToprakVerim = 0.95f, AsfaltVerim = 1.4f;
         public float KopruCelik = 14f;
         public float YatakYaricapi = 30f;
         public float YapiBaglanti = 30f;
@@ -112,7 +120,7 @@ namespace CepheArkasi.Core
 
         // Hava
         public int FiloSiniri = 3;
-        public int FiloBedeli = 2;
+        public int FiloBedeli = 3;
         public int FiloUcak = 4;
         public int FiloBaslangicUcak = 4;
         public int UcaksavarSiniri = 2;
@@ -126,10 +134,20 @@ namespace CepheArkasi.Core
         public int BaskinUcak = 3;
         public int BaskinKayip = 2;
         public float BaskinSaat = 1f;
-        public float BaskinEtkiSaat = 2f;
-        public int BaskinGuc = 1;
+        public float BaskinEtkiSaat = 3f;
+        public int BaskinGuc = 2;
         public int SaldirganKayip = 1;
         public int PuskurtmeKayip = 2;
+
+        // Mevzi ve hızlı çekilme
+        public float MevziSaat = 0.2f;
+        /// <summary>Geri siperde hattın yıpranması ve çıkarmada birlik kaybı bu kadar yavaşlar.</summary>
+        public float GeriSiperHasar = 0.5f, SiperKayipYavas = 3f;
+        public float HizliCekilmeSaat = 0.35f, HizliKurtulma = 0.85f;
+
+        // Savunan yapay zeka: çıkarmayı fark etme, birlik kaydırma aralığı ve yolda geçen süre
+        public float FarkEtmeSaat = 0.35f, SavunmaKaydirma = 0.6f, SavunmaYol = 0.4f;
+        public int SavunmaYigilma = 1;
 
         // Hava durumu
         public bool HavaDegisir = true;
@@ -187,10 +205,10 @@ namespace CepheArkasi.Core
                     UcretsizDogrulama = 1; ToplamBirlikSiniri = 8; PuskurtmeKayip = 3; BaskinUcak = 4;
                     break;
                 case Millet.Sscb:
-                    IkinciHatEkBirlik = 3; KopruOnarimSaat += 1f; EkipliKopruOnarimSaat += 1f; AvciUretim = 3f; SaldirganKayip = 2;
+                    IkinciHatEkBirlik = 3; KopruOnarimSaat += 1f; EkipliKopruOnarimSaat += 1f; AvciUretim = 4.5f; SaldirganKayip = 2;
                     break;
                 default:
-                    KaydirmaSaat = 0.7f; KamyonYuk = 1.5f; IkinciHatKamyonYuk = 2.5f; BaskinGuc = 2; FiloYakit = 2f;
+                    KaydirmaSaat = 0.7f; KamyonYuk = 1.5f; IkinciHatKamyonYuk = 2.5f; BaskinGuc = 3; FiloYakit = 2f;
                     break;
             }
         }
@@ -201,9 +219,9 @@ namespace CepheArkasi.Core
             if (Zorluk == Zorluk.Kolay) { 
                 AskerPuani += 4; IkmalPuani += 4; HavaPuani += 2; AnaSaldiri -= 2; IkinciSaldiri -= 2; IkinciKol--; AnaTank = 1; YanTank = 0; DusmanTankGucu = 1f; YanlisRapor = false;
                 BaslangicCelik += 25f; BaslangicKereste += 23f; BaslangicTank += 1; TabanUretim = 2.2f; NakliyeKamyonu = 5; DepoMalzeme = 1f; EnAzCarpan = 0.75f;
-                HasarKatsayisi = 4.5f; IlkSaldiriDalga = 2; IkinciSaldiriDalga = 1; DusmanUcakSiniri = 5; CikarmaSuresi = 20f; CikarmaKayipSaat = 3f; DurdurmaSaniye = 900f; ToplamBirlikSiniri = 99; BombaciKayip = 0.05;
+                HasarKatsayisi = 4.5f; IlkSaldiriDalga = 2; IkinciSaldiriDalga = 1; DusmanUcakSiniri = 5; CikarmaSuresi = 20f; CikarmaKayipSaat = 3f; DurdurmaSaniye = 900f; ToplamBirlikSiniri = 99; BombaciKayip = 0.05; FarkEtmeSaat = 0.9f; SavunmaKaydirma = 1.4f; SavunmaYol = 0.7f; SavunmaYigilma = 0;
             }
-            else if (Zorluk == Zorluk.Zor) { AnaTank = 3; DusmanTankGucu = 1.35f; TabanUretim = 0.8f; IkmalPuani--; AnaSaldiri++; IkinciSaldiri += 2; DusmanUcakSiniri = 10; CikarmaSuresi = 10f; }
+            else if (Zorluk == Zorluk.Zor) { AnaTank = 3; DusmanTankGucu = 1.35f; TabanUretim = 0.8f; IkmalPuani--; AnaSaldiri++; IkinciSaldiri += 2; DusmanUcakSiniri = 10; CikarmaSuresi = 10f; FarkEtmeSaat = 0.2f; SavunmaKaydirma = 0.4f; SavunmaYol = 0.3f; SavunmaYigilma = 2; }
         }
     }
 }

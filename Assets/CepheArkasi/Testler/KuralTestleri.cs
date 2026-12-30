@@ -86,6 +86,37 @@ namespace CepheArkasi.Testler
             var m = Kur(); m.BirlikEkle(0); m.SavasiBaslat(); Assert.IsTrue(m.DurdurmayiDegistir()); float s = m.Saat; m.Ilerlet(10f); Assert.AreEqual(s, m.Saat, 0.001f); for (int i = 0; i < 200; i++) m.Ilerlet(1f); Assert.IsFalse(m.Durduruldu);
         }
 
+        [Test] public void Hizli_cekilme_cepheyi_kamyonsuz_bosaltir()
+        {
+            var m = Kur(); m.Ayar.HasarKatsayisi = 0f; m.BirlikEkle(0); m.BirlikEkle(0); m.SavasiBaslat(); Assert.IsTrue(m.HizliCekil(0)); Assert.AreEqual(0, m.Bolgeler[0].Kuvvet); Assert.AreEqual(m.Ayar.NakliyeKamyonu, m.BosKamyon); Ilerlet(m, 0.8f); Assert.AreEqual(2, m.Yedek[0]); Assert.IsFalse(m.HizliCekil(0));
+        }
+
+        [Test] public void Geri_siperde_hat_daha_yavas_erir()
+        {
+            float Kalan(bool geri) { var m = new Mac(Ayar.Bolum(0, Zorluk.Normal), 5, new[] { 4, 0, 0, 0, 0 }); m.BirlikEkle(0); m.SavasiBaslat(); if (geri) Assert.IsTrue(m.MevziDegistir(0)); Ilerlet(m, 1f); return m.Bolgeler[0].Dayaniklilik; }
+            Assert.Greater(Kalan(true), Kalan(false));
+        }
+
+        [Test] public void Hizli_hat_cekilmesi_savasi_durdurmaz()
+        {
+            var m = Kur(); for (int i = 0; i < 10; i++) m.BirlikEkle(i % 5); m.SavasiBaslat(); int n = m.ToplamBirlik; Assert.IsTrue(m.HizliHatCekil()); Assert.AreEqual(MacDurumu.Savas, m.Durum); Assert.IsTrue(m.IkinciHat); Assert.Greater(m.ToplamBirlik, n / 2); Assert.IsFalse(m.HizliHatCekil());
+        }
+
+        [Test] public void Savunan_cikarmayi_fark_edip_birlik_kaydirir()
+        {
+            var m = new Mac(Ayar.Bolum(2, Zorluk.Normal), 5, new[] { 1, 6, 3, 0, 0 }); for (int i = 0; i < 5; i++) m.BirlikEkle(0); m.SavasiBaslat(); Ilerlet(m, 0.6f); Assert.IsTrue(m.Bolgeler[0].FarkEdildi); Assert.Greater(m.DusmanNakilleri.Count, 0);
+        }
+
+        [Test] public void Bomba_iki_hedef_vurur_dusmani_sersemletir()
+        {
+            var m = new Mac(Ayar.Bolum(0, Zorluk.Normal), 5, new[] { 5, 0, 0, 0, 0 }); m.Ayar.BombaciKayip = 0; m.Ayar.HasarKatsayisi = 0f; m.Ayar.DusmanKayipSaat = 999f; m.Bombacilar.Add(new Bombaci()); m.SavasiBaslat(); int k = m.Bolgeler[0].DusmanKuvvet; Assert.IsTrue(m.BombaAt(0)); Ilerlet(m, m.Ayar.BombaUcusSaat + 0.1f); Assert.AreEqual(k - 2, m.Bolgeler[0].DusmanKuvvet); Assert.Greater(m.Bolgeler[0].SersemSaat, 0f);
+        }
+
+        [Test] public void Asfalt_yolu_hizlandirir_ve_malzeme_harcar()
+        {
+            var m = Kur(); float pay = 0f; m.AsfaltPayi = (a, b) => pay; var y = new YolKesimi { Uzunluk = 100f }; m.Yollar.Add(y); float once = m.TasimaSaati(0, 2, 1f), yuk = m.KamyonVerimi(0), c = m.Celik; Assert.IsTrue(m.AsfaltDose(y)); Assert.Less(m.Celik, c); Assert.IsFalse(m.AsfaltDose(y)); pay = 1f; Assert.Less(m.TasimaSaati(0, 2, 1f), once * 0.6f); Assert.Greater(m.KamyonVerimi(0), yuk);
+        }
+
         [Test] public void Butun_bolumler_sonuca_ulasir([Values(0, 1, 2, 3)] int b)
         {
             var m = Kur(b); for (int i = 0; i < m.Bolgeler.Length; i++) m.BirlikEkle(i); m.VardiyaAc(); m.SavasiBaslat();

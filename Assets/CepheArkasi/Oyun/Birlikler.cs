@@ -20,6 +20,7 @@ namespace CepheArkasi.Oyun
         void Start()
         {
             o = GetComponent<OyunYoneticisi>(); for (int i = 0; i < 8; i++) { dostEr[i] = new List<Er>(); dusmanEr[i] = new List<Er>(); dostTank[i] = new List<Arac>(); dusmanTank[i] = new List<Arac>(); }
+            o.Mac.HizliCekildi += Cekildi; Siperler();
             var r = o.varliklar.basamak.GetComponentInChildren<MeshFilter>(); if (r != null) { var b = r.sharedMesh.bounds.size; var m = r.transform.localToWorldMatrix; basamakBoy = new Vector3(m.MultiplyVector(b).x, m.MultiplyVector(b).y, m.MultiplyVector(b).z); basamakBoy = new Vector3(Mathf.Max(0.1f, Mathf.Abs(basamakBoy.x)), Mathf.Max(0.1f, Mathf.Abs(basamakBoy.y)), Mathf.Max(0.1f, Mathf.Abs(basamakBoy.z))); }
         }
 
@@ -56,6 +57,8 @@ namespace CepheArkasi.Oyun
             foreach (int id in sil)
             {
                 var e = erler[id]; bool dusman = (id >= 100000 && id < 200000) == !m.Ayar.Cikarma;
+                // Hızlı çekilen cephenin askerleri düşmana sırtını dönüp koşar.
+                if (!dusman && e.savasta && e.bolge < 8 && Time.time - cekilme[e.bolge] < 1f) { erler.Remove(id); e.kacan = true; e.ates = false; e.sonu = Time.time + 8f; gidenler.Add(e); continue; }
                 if (e.savasta && savasta && !(nakil && !dusman) && (!e.saldiran || dalga[e.bolge])) { erler.Remove(id); e.Vurul(); gidenler.Add(e); }
                 else if (e.savasta && e.saldiran && gidenler.Count < 90) { erler.Remove(id); e.kacan = true; e.ates = false; e.sonu = Time.time + 9f; gidenler.Add(e); }
                 else Birak(e);
@@ -63,11 +66,69 @@ namespace CepheArkasi.Oyun
             for (int i = gidenler.Count - 1; i >= 0; i--)
             {
                 var e = gidenler[i]; if (don) e.sonu += dt; bool bitti = Time.time > e.sonu;
-                if (e.kacan) e.Isle(o, e.t.position + e.kacis * 30f, Quaternion.LookRotation(e.kacis), ErMod.Acik, 4.4f, true, dt, don); else { e.Dondur(don); if (Time.time > e.sonu - 2.5f) e.t.position += Vector3.down * 0.35f * dt; }
+                if (e.kacan) e.Isle(o, e.t.position + e.kacis * 30f, Quaternion.LookRotation(e.kacis), ErMod.Acik, 5.6f, true, dt, don); else { e.Dondur(don); if (Time.time > e.sonu - 2.5f) e.t.position += Vector3.down * 0.35f * dt; }
                 if (bitti) { gidenler.RemoveAt(i); Kaldir(e); }
             }
-            sil.Clear(); foreach (var a in araclar) if (a.Value.kare != Time.frameCount) sil.Add(a.Key); foreach (int id in sil) { var a = araclar[id]; araclar.Remove(id); if (savasta && id < 200000 && !nakil) { o.Efekt?.Patlama(a.t.position, 1f); o.Efekt?.Yangin(a.t.position, 9f); Destroy(a.t.gameObject, 9f); } else Destroy(a.t.gameObject); }
+            sil.Clear(); foreach (var a in araclar) if (a.Value.kare != Time.frameCount) sil.Add(a.Key); foreach (int id in sil) { var a = araclar[id]; araclar.Remove(id); if (a.bizim && a.bolge < 8 && Time.time - cekilme[a.bolge] < 1f) { Destroy(a.t.gameObject); continue; } if (savasta && id < 200000 && !nakil) { o.Efekt?.Patlama(a.t.position, 1f); o.Efekt?.Yangin(a.t.position, 9f); Destroy(a.t.gameObject, 9f); } else Destroy(a.t.gameObject); }
             sil.Clear(); foreach (var k in tekneler) if (k.Value.kare != Time.frameCount) sil.Add(k.Key); foreach (int id in sil) { var k = tekneler[id]; tekneler.Remove(id); Destroy(k.t.gameObject); if (k.rampa != null) Destroy(k.rampa.gameObject); }
+        }
+
+        // ---------------- Geri siper ve hızlı çekilme ----------------
+
+        /// <summary>Savunmada geri siper cephenin bu kadar arkasındadır; çıkarmada kumsaldaki tutunma siperi savunanın bu kadar önünde.</summary>
+        const float GeriUzak = 25f; readonly Dictionary<int, float> tutunma = new Dictionary<int, float>(); readonly float[] cekilme = new float[8]; float hatCekilme = -99f;
+
+        void Siperler()
+        {
+            for (int i = 0; i < cekilme.Length; i++) cekilme[i] = -99f;
+            foreach (bool ikinci in new[] { false, true })
+            {
+                var l = ikinci ? o.Harita.ikinci : o.Harita.cephe;
+                for (int i = 0; i < l.Length; i++)
+                {
+                    Vector3 yer = o.Zemin(l[i].x, l[i].z), il = Quaternion.Euler(0f, l[i].aci, 0f) * Vector3.forward, sg = Vector3.Cross(Vector3.up, il); float uz = -GeriUzak;
+                    if (o.Mac.Ayar.Cikarma) { SuAra(yer, il, out float kiyi, out _); uz = Mathf.Clamp(kiyi - 9f, 12f, 40f); tutunma[(ikinci ? 50 : 0) + i] = uz; }
+                    // Zikzak hat; ev, yol ve su üstünde kesilir.
+                    var c = new List<Vector3>(); void Bitir() { if (c.Count >= 4) Kaz(new List<Vector3>(c)); c.Clear(); }
+                    for (int k = 0; k <= 16; k++) { Vector3 p = o.Zemin(yer + il * (uz + (k % 2 == 0 ? 1.6f : -1.6f)) + sg * ((k - 8) * 4.4f)); if (o.Engel.Dolu(p, 3.5f) || o.Engel.YolaUzaklik(p.x, p.z) < 3f || p.y < 0.9f) Bitir(); else c.Add(p); }
+                    Bitir();
+                }
+            }
+        }
+
+        void Kaz(List<Vector3> c)
+        {
+            o.Engel.Temizle(c, 4f); o.SiperKaz(c, 1.7f); var v = new List<Vector3>(); var n = new List<Vector2>(); var t = new List<int>(); float s = 0f; const int En = 9;
+            for (int k = 0; k < c.Count - 1; k++) for (int a = 0; a < 5; a++)
+            {
+                Vector3 y = (c[k + 1] - c[k]); y.y = 0f; float l = y.magnitude; y /= l; Vector3 p = Vector3.Lerp(c[k], c[k + 1], a / 5f), sg = Vector3.Cross(Vector3.up, y);
+                for (int e = 0; e < En; e++) { float x = (e - (En - 1) / 2f) * 0.95f; var q = o.Zemin(p + sg * x); q.y += Mathf.Abs(e - (En - 1) / 2f) > 3.5f ? -0.05f : 0.07f; v.Add(q); n.Add(new Vector2(x / 3f, (s + l * a / 5f) / 3f)); }
+                if (a == 4) s += l;
+                if (a == 2) foreach (int yn in new[] { -1, 1 }) { var kt = Instantiate(o.varliklar.kumTorbasi, transform).transform; kt.SetPositionAndRotation(o.Zemin(p + sg * (2.5f * yn)), Quaternion.LookRotation(sg)); }
+            }
+            int sira = v.Count / En; for (int k = 0; k < sira - 1; k++) for (int e = 0; e < En - 1; e++) { int q = k * En + e; t.AddRange(new[] { q, q + En, q + 1, q + 1, q + En, q + En + 1 }); }
+            var m = new Mesh { name = "Siper" }; m.SetVertices(v); m.SetUVs(0, n); m.SetTriangles(t, 0); m.RecalculateNormals(); if (m.normals.Length > 0 && m.normals[m.normals.Length / 2].y < 0f) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); } m.RecalculateBounds();
+            var g = new GameObject("Siper"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = m; g.AddComponent<MeshRenderer>().sharedMaterial = o.varliklar.siperToprak;
+        }
+
+        /// <summary>Düşmanın bir bölgedeki geri hattı: takviye kolları buradan çıkar, buraya varır.</summary>
+        public Vector3 DusmanGerisi(int i)
+        {
+            o.Bolge(Mathf.Min(i, o.Mac.Bolgeler.Length - 1), out var y, out var q); Vector3 il = q * Vector3.forward; if (o.Mac.Ayar.Cikarma) return o.Zemin(y - il * 27f);
+            SuAra(y, il, out _, out float karsi); return o.Zemin(y + il * Mathf.Min(karsi + 22f, 170f));
+        }
+
+        void Cekildi(int bolge)
+        {
+            for (int i = 0; i < cekilme.Length; i++) if (bolge < 0 || i == bolge) { cekilme[i] = Time.time; if (i < yerler.Length && (bolge < 0 ? i < 5 : true)) for (int k = -2; k <= 2; k++) o.Efekt?.SisPerdesi(yerler[i] + new Vector3(k * 11f, 0.5f, 0f)); }
+            if (bolge < 0) hatCekilme = Time.time; o.Ses?.Cal("duduk", 0.5f);
+        }
+
+        /// <summary>Uçağın dalacağı canlı hedef: o bölgedeki düşman askeri ya da tankı.</summary>
+        public bool HedefNoktasi(int bolge, bool dusman, out Vector3 p)
+        {
+            p = Vector3.zero; if (bolge < 0 || bolge >= 8) return false; var t = dusman ? dusmanTank[bolge] : dostTank[bolge]; var e = dusman ? dusmanEr[bolge] : dostEr[bolge];
+            if (t.Count > 0 && Random.value < 0.45f) { p = t[Random.Range(0, t.Count)].t.position; return true; } if (e.Count == 0) return false; p = e[Random.Range(0, e.Count)].t.position; return true;
         }
 
         // ---------------- Siper ----------------
@@ -88,7 +149,7 @@ namespace CepheArkasi.Oyun
             if (!siperler.TryGetValue(id, out var c) || (c.soru - p).sqrMagnitude > 0.05f)
             {
                 const float Adim = 0.35f; for (int i = 0; i < 41; i++) { Vector3 q = p + ileri * ((i - 20) * Adim); kesit[i] = o.Yukseklik(q.x, q.z); }
-                int en = -1; float derin = 1.0f, on = 0f;
+                int en = -1; float derin = 0.75f, on = 0f;
                 for (int i = 9; i < 32; i++) { float g = -99f, f = -99f; for (int j = 1; j <= 10; j++) { if (i - j >= 0) g = Mathf.Max(g, kesit[i - j]); if (i + j < 41) f = Mathf.Max(f, kesit[i + j]); } float d = Mathf.Min(g, f) - kesit[i]; if (d > derin) { derin = d; en = i; on = f; } }
                 c = (p, o.Zemin(p), 0f, false); if (en >= 0) { Vector3 q = p + ileri * ((en - 20) * Adim + 0.25f); float t = kesit[en]; q.y = Mathf.Clamp(on + 0.42f - 1.42f * Er.Boy, t, t + 1.15f); c = (p, q, t, true); }
                 siperler[id] = c;
@@ -108,6 +169,12 @@ namespace CepheArkasi.Oyun
                 if (!su && h < 0.25f) { su = true; bas = d; son = 190f; } else if (su && h > 0.7f) { son = d; return; }
             }
         }
+
+        // Yokuş duruşu klibin üstüne biner, o yüzden animasyondan sonra uygulanır.
+        void LateUpdate() { foreach (var e in erler.Values) e.Egil(); foreach (var e in gidenler) e.Egil(); }
+        /// <summary>Şu an en dik yokuşu çıkan asker.</summary>
+        public Transform EnDik(out float egim) { egim = 0f; Transform t = null; foreach (var e in erler.Values) if (e.yuruyor && e.Yokus > egim) { egim = e.Yokus; t = e.t; } foreach (var e in gidenler) if (e.yuruyor && !e.olu && e.Yokus > egim) { egim = e.Yokus; t = e.t; } return t; }
+        public Transform TankDik(out float egim) { egim = 0f; Transform t = null; foreach (var a in araclar.Values) if (a.yolda && -a.Egim > egim) { egim = -a.Egim; t = a.t; } return t; }
 
         void Update()
         {
@@ -135,8 +202,8 @@ namespace CepheArkasi.Oyun
         {
             Transform kb = o.Insaat.YapiNesnesi(YapiTuru.Kisla), tb = o.Insaat.YapiNesnesi(YapiTuru.TankFabrikasi); Vector3 depo = o.Harita.depo.V + new Vector3(24f, 0f, 20f);
             Vector3 k0 = kb != null ? kb.position + kb.forward * 16f : depo, t0 = tb != null ? tb.position + tb.forward * 19f : depo + new Vector3(0f, 0f, 16f); Vector3 ks = kb != null ? kb.right : Vector3.right, kf = kb != null ? kb.forward : Vector3.forward, ts = tb != null ? tb.right : Vector3.right, tf = tb != null ? tb.forward : Vector3.forward; int n = 0;
-            for (int s = 0; s < 4; s++) for (int i = 0; i < m.Yedek[s] && n < 6; i++, n++) for (int j = 0; j < 6; j++) { Vector3 p = o.Zemin(k0 + ks * ((n % 3 - 1) * 11f + (j % 3 - 1) * 2.3f) + kf * (n / 3 * 7f + j / 3 * 2.3f)); var e = ErBul(200000 + n * 10 + j, o.Dost.askerler[s], out _); e.Isle(o, p, Quaternion.LookRotation(kf), ErMod.Bekle, 2.4f, false, Time.deltaTime, false); }
-            n = 0; for (int s = 0; s < 2; s++) for (int i = 0; i < m.YedekTank[s] && n < 6; i++, n++) { var a = AracBul(200000 + n, s == 0 ? o.Dost.tank : o.Dost.agirTank, 7, true); a.Isle(o, o.Zemin(t0 + ts * ((n % 3 - 1) * 9f) + tf * (n / 3 * 11f)), Quaternion.LookRotation(tf), 6f, dt); }
+            for (int s = 0; s < 4; s++) for (int i = 0; i < m.Yedek[s] && n < 6; i++, n++) for (int j = 0; j < 6; j++) { Vector3 p = o.Zemin(k0 + ks * ((n % 3 - 1) * 11f + (j % 3 - 1) * 2.3f) + kf * (n / 3 * 7f + j / 3 * 2.3f)); p = BosYer(p, 0.9f); var e = ErBul(200000 + n * 10 + j, o.Dost.askerler[s], out _); e.Isle(o, p, Quaternion.LookRotation(kf), ErMod.Bekle, 2.4f, false, Time.deltaTime, false); }
+            n = 0; for (int s = 0; s < 2; s++) for (int i = 0; i < m.YedekTank[s] && n < 6; i++, n++) { var a = AracBul(200000 + n, s == 0 ? o.Dost.tank : o.Dost.agirTank, 7, true); a.Isle(o, BosYer(o.Zemin(t0 + ts * ((n % 3 - 1) * 9f) + tf * (n / 3 * 11f)), 3.6f), Quaternion.LookRotation(tf), 6f, dt); }
         }
 
         // Düşmanın bölgedeki birlikleri sırayla bu sınıflardan gelir.
@@ -148,19 +215,35 @@ namespace CepheArkasi.Oyun
         Vector3 TankYeri(Vector3 p, Vector3 ileri)
         {
             Vector3 yan = new Vector3(ileri.z, 0f, -ileri.x);
-            for (int i = 0; i < 9; i++) { Vector3 q = o.Zemin(p + yan * ((i % 3 == 0 ? 0f : i % 3 == 1 ? 9f : -9f)) - ileri * (i / 3 * 8f)); if (!o.Engel.EvVar(q, 5f)) return q; }
-            return o.Zemin(p);
+            for (int i = 0; i < 9; i++) { Vector3 q = o.Zemin(p + yan * ((i % 3 == 0 ? 0f : i % 3 == 1 ? 9f : -9f)) - ileri * (i / 3 * 8f)); if (!o.Engel.Dolu(q, 3.6f)) return q; }
+            return BosYer(o.Zemin(p), 3.6f);
         }
 
+        /// <summary>Nokta bir yapının içindeyse çevresindeki en yakın boş yeri verir.</summary>
+        Vector3 BosYer(Vector3 p, float r)
+        {
+            if (!o.Engel.Dolu(p, r)) return p; for (float u = 2f; u < 46f; u += 2f) for (int i = 0; i < 16; i++) { float a = i * 0.3927f; var q = o.Zemin(p.x + Mathf.Cos(a) * u, p.z + Mathf.Sin(a) * u); if (q.y > 0.4f && !o.Engel.Dolu(q, r)) return q; }
+            return p;
+        }
+
+        readonly Dictionary<int, Vector3> topYeri = new Dictionary<int, Vector3>(); int topSurum = -1;
+        /// <summary>Uçaksavar yola, raya, eve ya da binaya konmaz; araçlar da etrafından dolaşır.</summary>
         void TopKoy(Mac m, int hedef, Vector3 y, float uzak)
         {
+            int sr = o.Engel.Surum * 2 + (m.IkinciHat ? 1 : 0); if (sr != topSurum) { topSurum = sr; foreach (var p in topYeri.Values) o.Engel.Nokta(p, 2f, false); topYeri.Clear(); }
             for (int k = 0; k < m.Ucaksavar(hedef); k++)
             {
-                Vector3 p = o.Zemin(y + Quaternion.Euler(0f, 140f + k * 70f, 0f) * Vector3.forward * uzak);
-                if (p.y < 0.6f) p = o.Zemin(y + Quaternion.Euler(0f, -40f + k * 50f, 0f) * Vector3.forward * uzak);
+                if (!topYeri.TryGetValue(hedef * 10 + k, out var p))
+                {
+                    p = o.Zemin(y + Quaternion.Euler(0f, 140f + k * 70f, 0f) * Vector3.forward * uzak);
+                    for (int n = 0; n < 72; n++) { var q = o.Zemin(y + Quaternion.Euler(0f, 140f + k * 70f + n * 25f, 0f) * Vector3.forward * (uzak + n / 14 * 6f)); if (q.y < 0.6f || o.Engel.Dolu(q, 3f) || o.Engel.YolaUzaklik(q.x, q.z) < 3f || RayaYakin(q) || ErYakin(q)) continue; p = q; break; }
+                    topYeri[hedef * 10 + k] = p; o.Engel.Nokta(p, 2f, true);
+                }
                 Al(o.varliklar.ucaksavar).SetPositionAndRotation(p, Quaternion.Euler(0f, k * 40f - 20f, 0f));
             }
         }
+        bool ErYakin(Vector3 p) { foreach (var e in erler.Values) if (!e.yuruyor && (e.t.position - p).sqrMagnitude < 12f) return true; return false; }
+        bool RayaYakin(Vector3 p) { foreach (var r in o.Insaat.RayYollari) foreach (var n in r) { float dx = n.x - p.x, dz = n.z - p.z; if (dx * dx + dz * dz < 36f) return true; } return false; }
 
         void BolgeyiGoster(Mac m, int i, bool savas)
         {
@@ -177,6 +260,7 @@ namespace CepheArkasi.Oyun
             bool saldiriVar = savas && (cikarma || m.Evre != SaldiriEvresi.Ara);
             bool savunanGorunur = !cikarma || savas;
 
+            bool geriSiper = !cikarma && b.Mevzi == Mevzi.Geri, tutun = cikarma && b.Mevzi == Mevzi.Geri; if (tutun && !tutunma.TryGetValue((m.IkinciHat ? 50 : 0) + i, out _)) tutun = false;
             float itme = b.Itme == ItmeAsamasi.KarsiKiyi ? b.ItmeIlerleme : b.Itme == ItmeAsamasi.DusmanDeposu ? 1f : 0f;
             for (int k = 0; k < savunan && savunanGorunur; k++)
             {
@@ -186,14 +270,14 @@ namespace CepheArkasi.Oyun
                     Vector3 hd = b.Itme == ItmeAsamasi.DusmanDeposu ? Vector3.Lerp(yer + ileri * (karsi + 10f), o.Harita.dusmanDepo.V, b.ItmeIlerleme) : yer + ileri * Mathf.Lerp(4f, karsi + 10f, itme);
                     MangaKoy(sv, cikarma ? SavunanDizi[k % 6] : DostSinifi(b, k), hd + sag * ox, ileri, i, k, false, 5f, true, null, 0f);
                 }
-                else MangaKoy(sv, cikarma ? SavunanDizi[k % 6] : DostSinifi(b, k), yer + sag * ox, ileri, i, k, false, 4.6f, false, null, 0f);
+                else MangaKoy(sv, cikarma ? SavunanDizi[k % 6] : DostSinifi(b, k), yer + sag * ox - ileri * (geriSiper ? GeriUzak : 0f), ileri, i, k, false, 4.6f, false, null, 0f);
             }
             int svOrta = cikarma ? b.DusmanTank : b.Tanklar[0], svAgir = cikarma ? 0 : b.Tanklar[1];
             for (int k = 0; k < svOrta + svAgir && savunanGorunur; k++)
             {
                 float ox = (k - (svOrta + svAgir - 1) / 2f) * 20f; Vector3 t;
                 if (b.Itiyor && !cikarma) t = o.Zemin((b.Itme == ItmeAsamasi.DusmanDeposu ? Vector3.Lerp(yer + ileri * (karsi + 14f), o.Harita.dusmanDepo.V, b.ItmeIlerleme) : yer + ileri * Mathf.Lerp(4f, karsi + 14f, itme)) + sag * (ox + 7f));
-                else t = TankYeri(yer - ileri * 19f + sag * ox, ileri);
+                else t = TankYeri(yer - ileri * (geriSiper ? 40f : 19f) + sag * ox, ileri);
                 AracBul(i * 1000 + k, k >= svOrta ? sv.agirTank : sv.tank, i, !cikarma).Isle(o, t, yon, 8f, dt);
             }
             for (int k = 0; k < (cikarma ? 0 : b.Siper); k++) Al(o.varliklar.top).SetPositionAndRotation(o.Zemin(yer - ileri * 13f + sag * (k == 0 ? -24f : 24f)), yon);
@@ -212,10 +296,10 @@ namespace CepheArkasi.Oyun
                     int tid = i * 100 + k; if (!tekneler.TryGetValue(tid, out tk)) { var g = Instantiate(sal ? o.varliklar.bot : o.varliklar.cikarmaTeknesi, transform); g.transform.localScale *= sal ? 1.35f : 1.12f; tekneler[tid] = tk = new Tekne { t = g.transform, sal = sal }; if (!sal && o.varliklar.rampa != null) { tk.rampa = Instantiate(o.varliklar.rampa, transform).transform; tk.rampa.localScale *= 1.12f; } }
                     tk.kare = Time.frameCount; tk.Isle(yer + sag * (ox * 1.35f + 4f), ileri, kiyi, acik, Rast(tid, 3), dt);
                 }
-                MangaKoy(sl, cikarma ? DostSinifi(b, k) : SaldiranDizi[k % 7], yer + ileri * (on + 3f * (k % 2)) + sag * ox, -ileri, i, k, true, 4.6f, true, tk, 34f);
+                MangaKoy(sl, cikarma ? DostSinifi(b, k) : SaldiranDizi[k % 7], yer + ileri * (tutun ? tutunma[(m.IkinciHat ? 50 : 0) + i] : on + 3f * (k % 2)) + sag * ox, -ileri, i, k, true, 4.6f, !tutun, tk, 34f);
             }
             int slOrta = cikarma ? b.Tanklar[0] : b.DusmanTank, slAgir = cikarma ? b.Tanklar[1] : 0;
-            for (int k = 0; k < slOrta + slAgir && !sisli; k++) { Vector3 t = o.Zemin(yer + ileri * (on + 10f) + sag * ((k - (slOrta + slAgir - 1) / 2f) * 19f + 6f)); if (t.y < 0.2f) t = o.Zemin(yer + ileri * Mathf.Max(8f, on - 4f) + sag * ((k - (slOrta + slAgir - 1) / 2f) * 19f + 6f)); AracBul(100000 + i * 1000 + k, k >= slOrta ? sl.agirTank : sl.tank, i, cikarma).Isle(o, t, Quaternion.LookRotation(-ileri), 5f, dt); }
+            for (int k = 0; k < slOrta + slAgir && !sisli; k++) { Vector3 t = o.Zemin(yer + ileri * (on + 10f) + sag * ((k - (slOrta + slAgir - 1) / 2f) * 19f + 6f)); if (t.y < 0.2f) t = o.Zemin(yer + ileri * Mathf.Max(8f, on - 4f) + sag * ((k - (slOrta + slAgir - 1) / 2f) * 19f + 6f)); t = BosYer(t, 3.6f); AracBul(100000 + i * 1000 + k, k >= slOrta ? sl.agirTank : sl.tank, i, cikarma).Isle(o, t, Quaternion.LookRotation(-ileri), 5f, dt); }
             if (o.Akiyor && b.TankSayisi + b.DusmanTank > 0) TankAtisi(i, yer, ileri, sag, on, b.TankSayisi > 0, b.DusmanTank > 0);
             if (savunan > 0 && o.Akiyor) Atis(i, yer, ileri, sag, on, savunan + saldiran);
         }
@@ -235,9 +319,9 @@ namespace CepheArkasi.Oyun
                 Vector3 y = merkez + q * new Vector3((j - 2.5f) * 1.95f + a * 0.8f, 0f, acik ? (c - 0.5f) * 7f : 0f); if (!acik)
                 {
                     // Geçidin iki yanına, siper boyunca dağıl.
-                    Vector3 sg = q * Vector3.right; float g = SiperYari(bolge, yerler[bolge], bakis, sg), u = Vector3.Dot(y - yerler[bolge], sg), ust = savunanSayi[bolge] * 6.5f; if (g > 14f) { float iu = Mathf.Abs(u); y = yerler[bolge] + sg * (Mathf.Sign(u) * Mathf.Lerp(8f, g - 1f, Mathf.Min(1f, iu / Mathf.Max(ust, g - 9f)))); }
+                    Vector3 sg = q * Vector3.right; Vector3 orta = saldiran ? merkez : yerler[bolge]; float g = saldiran || Vector3.Dot(merkez - orta, bakis) < -10f ? 0f : SiperYari(bolge, yerler[bolge], bakis, sg), u = Vector3.Dot(y - yerler[bolge], sg), ust = savunanSayi[bolge] * 6.5f; if (g > 14f) { float iu = Mathf.Abs(u); y = yerler[bolge] + sg * (Mathf.Sign(u) * Mathf.Lerp(8f, g - 1f, Mathf.Min(1f, iu / Mathf.Max(ust, g - 9f)))); }
                 }
-                else for (int n = 0; n < 6 && o.Engel.EvVar(y, 0.3f) && o.Engel.Ust(y.x, y.z, -99f) < -50f; n++) y += q * new Vector3((n % 2 == 0 ? 1f : -1f) * (n + 1) * 2.4f, 0f, -1.2f);
+                else { Vector3 y0 = y; for (int n = 1; n < 40 && o.Engel.Dolu(y, 0.8f); n++) { float ya = n * 2.4f; y = y0 + new Vector3(Mathf.Cos(ya), 0f, Mathf.Sin(ya)) * (n * 0.7f); } }
                 if (acik && saldiran && o.Basilan(y.x, y.z) < 0.15f) for (int n = 0; n < 12 && o.Basilan(y.x, y.z) < 0.35f; n++) y += bakis * 1.5f; // suda durma, kıyıya çık
                 y = o.Zemin(y); var mod = acik ? ErMod.Acik : ErMod.Comel; float taban = 0f; var bak = q * Quaternion.Euler(0f, (a - 0.5f) * 16f, 0f);
                 if (top && !acik && uzman) { y = o.Zemin(merkez - bakis * 7.6f + q * new Vector3(j == 1 ? -0.75f : 0.95f, 0f, 0f)); bak = q; }
@@ -245,8 +329,9 @@ namespace CepheArkasi.Oyun
                 var e = ErBul(id, mv.askerler[(int)(uzman ? sinif : Sinif.Tufekli)], out bool ilk); e.bolge = bolge; e.saldiran = saldiran; e.savasta = savasta; e.kacis = -bakis; e.agir = uzman && (sinif == Sinif.Makineli || sinif == Sinif.Tanksavar && !top && !mv.askerler[(int)sinif].omuzdan);
                 if (tk != null && !tk.indi && (ilk || e.id < 0 || !tk.Inebilir(j))) { e.Tasi(tk.t.TransformPoint(tk.Yuva(j)), Quaternion.LookRotation(tk.On), tk.sal, don); if (!tk.Inebilir(j)) continue; }
                 if (tk != null && !tk.indi && tk.evre == 1 && e.ara == null && (e.t.position - tk.t.position).sqrMagnitude < 26f) { e.ara = tk.t.position + tk.On * (tk.sal ? 6f : 9.5f) + bakis * 0f + (j % 2 == 0 ? 1f : -1f) * 0.6f * tk.t.forward; e.araY = tk.t.position.y + 0.1f; }
-                if (ilk && tk == null && savasta) { e.t.position = o.Zemin(y - bakis * (saldiran ? geri : 24f) + q * new Vector3(a * 6f - 3f, 0f, c * 8f)); e.t.rotation = q; e.yeni = false; }
-                e.Isle(o, y, bak, mod, e.yuruyor || saldiran || !savasta ? hiz : hiz, savasta, savasta ? dt : Time.deltaTime, don);
+                if (ilk && !saldiran && Time.time - hatCekilme < 2f) { e.t.position = o.Zemin(y + bakis * (45f + c * 14f) + q * new Vector3(a * 8f - 4f, 0f, 0f)); e.t.rotation = Quaternion.LookRotation(-bakis); e.yeni = false; }
+                else if (ilk && tk == null && savasta) { e.t.position = o.Zemin(y - bakis * (saldiran ? geri : 24f) + q * new Vector3(a * 6f - 3f, 0f, c * 8f)); e.t.rotation = q; e.yeni = false; }
+                e.Isle(o, y, bak, mod, Time.time - hatCekilme < 14f && !saldiran ? 5.6f : hiz, savasta, savasta ? dt : Time.deltaTime, don);
                 if (mod == ErMod.Siper && y.y - taban > 0.25f) { var bs = Al(o.varliklar.basamak); bs.SetPositionAndRotation(new Vector3(y.x, taban - 0.1f, y.z), q); bs.localScale = new Vector3(1.75f / basamakBoy.x, (y.y - taban + 0.1f) / basamakBoy.y, 1.15f / basamakBoy.z); }
                 (bizim ? dostEr : dusmanEr)[bolge].Add(e);
             }

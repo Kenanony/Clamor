@@ -25,7 +25,7 @@ namespace CepheArkasi.Oyun
         string Iz()
         {
             var t = S.Tasinan; string y = $"{S.Tur}{S.Sira}|{M.Durum}|{M.IkinciHat}|{t?.Kaynak}{t?.Sinif}{t?.Tank}|{string.Join("", M.Yedek)}{string.Join("", M.YedekTank)}|{M.Yapilar.Count}";
-            if (S.Tur == SecimTuru.Bolge) { var b = M.Bolgeler[S.Sira]; y += string.Join("", b.Askerler) + string.Join("", b.Tanklar) + b.Itiyor; }
+            if (S.Tur == SecimTuru.Bolge) { var b = M.Bolgeler[S.Sira]; y += string.Join("", b.Askerler) + string.Join("", b.Tanklar) + b.Itiyor + b.Mevzi; }
             if (S.Tur == SecimTuru.Yapi && Mac.UretimBinasi((YapiTuru)S.Sira)) { var h = M.Hane((YapiTuru)S.Sira); y += string.Join(",", h.Sira.Select(q => q.Tur)) + h.Toplanma + "f" + M.Filolar.Count + M.Bombacilar.Count; }
             if (S.Tur == SecimTuru.Meydan) y += seciliFilo + string.Join("", M.Filolar.Select(f => $"{f.Ucak}{f.Gorev}{f.Hedef}{f.Temkinli}")) + M.UcakKalkabilir + M.KesifYapildi + M.Bombacilar.Count;
             return y;
@@ -146,7 +146,12 @@ namespace CepheArkasi.Oyun
             Ayarla(panelIc, () => $"{(cik ? "Yük mavnası" : "İkmal kamyonu")} {M.Bolgeler[i].Kamyon}  ({M.KamyonSayisi}/{M.Ayar.KamyonSiniri})", () => { if (Plan ? !M.KamyonCikar(i) : !KamyonAl(i)) Hata("Kamyon gidecek başka cephe yok"); else Tik(); }, () => { if (!M.KamyonEkle(i) && !KamyonGetir(i)) Hata("İkmal puanı yok ve başka cephede kamyon kalmadı"); else Tik(); }, "Tren gelmese de bu cepheye cephane taşır. 1 ikmal puanı; savaşta öteki cephelerden kaydırılabilir.");
             Canli(Not(""), () => { int y = M.YoldakiBirlik(i); return y > 0 ? $"{y} birlik yolda" : ""; });
             if (!savas) return;
-            if (M.Bul(YapiTuru.UcakFabrikasi) != null || M.Bombacilar.Count > 0) { var bd = Stil.Dugme(panelIc, "", () => { if (!M.BombaAt(i)) Hata("Hazır bombardıman uçağı, düşman ya da uygun hava yok"); else { o.Ses?.Cal("ucak", 0.6f); Tik(); } }, 17f, null, "Düşmanın bir tankını, tankı yoksa bir birliğini vurur"); bd.style.height = 38f; guncel.Add(() => { bd.text = $"BOMBALA  ({M.HazirBombaci} uçak hazır)"; bd.SetEnabled(M.HazirBombaci > 0); }); }
+            if (M.Bul(YapiTuru.UcakFabrikasi) != null || M.Bombacilar.Count > 0) { var bd = Stil.Dugme(panelIc, "", () => { if (!M.BombaAt(i)) Hata("Hazır bombardıman uçağı, düşman ya da uygun hava yok"); else { o.Ses?.Cal("ucak", 0.6f); Tik(); } }, 17f, null, "Bir tankla bir birliği, tank yoksa iki birliği yok eder; düşman kısa süre zayıf savaşır"); bd.style.height = 38f; guncel.Add(() => { bd.text = $"BOMBALA  ({M.HazirBombaci} uçak hazır)"; bd.SetEnabled(M.HazirBombaci > 0); }); }
+            // Siper ve hızlı çekilme
+            Baslik("SİPER VE ÇEKİLME"); var mv = Stil.Dugme(panelIc, "", () => { string e = M.MevziEngeli(i); if (e != null || !M.MevziDegistir(i)) Hata(e); else { o.Ses?.Cal("duduk", 0.5f); Tik(); } }, 16f, Stil.Mavi, cik ? "Siperde birlikler ilerlemez ama çok daha yavaş erir. Yeniden ilerlemek için bir daha bas." : "Geri siperde hat yarı hızda erir ama düşmana kayıp verdirmezsin. Geçiş sırasında güç düşer."); mv.style.height = 38f;
+            guncel.Add(() => { var q = M.Bolgeler[i]; mv.text = q.MevziSaat > 0f ? "Birlikler yer değiştiriyor…" : cik ? q.Mevzi == Mevzi.On ? "SİPERE GİR" : "SİPERDEN ÇIK, İLERLE" : q.Mevzi == Mevzi.On ? "GERİ SİPERE GEÇ" : "ÖN SİPERE DÖN"; mv.SetEnabled(M.MevziEngeli(i) == null); });
+            var hc = Stil.Dugme(panelIc, "", () => { string e = M.HizliCekilmeEngeli(i); if (e != null || !M.HizliCekil(i)) Hata(e); else Tik(); }, 16f, Stil.Kirmizi, "Bütün birlikler sis perdesi altında koşarak yedeğe çekilir; kamyon beklemez. Sonra istediğin cepheye gönderebilirsin."); hc.style.height = 38f;
+            guncel.Add(() => { hc.text = "HIZLI ÇEKİL" + (M.CekilmeKaybi(i) > 0 ? "  (artçı 1 birlik kaybedilir)" : ""); hc.SetEnabled(M.HizliCekilmeEngeli(i) == null); });
             if (cik || M.IkinciHat) return;
             var it = Stil.Dugme(panelIc, "KARŞI TAARRUZ", () => { if (M.ItmeyeBasla(i)) o.Ses?.Cal("basla"); else Hata("Taarruz gücün düşmanı geçmeli"); }, 18f, Stil.Kirmizi, "Düşman deposunu alırsan maçı hemen kazanırsın. Taarruz değeri sayılır: hücum sınıfı ve tanklar gerekir."); it.style.height = 42f;
             Canli(Not(""), () => { var q = M.Bolgeler[i]; it.SetEnabled(M.ItebilirMi(i)); return q.Itiyor || q.DusmanKuvvet <= 0 || DusmanGizli ? "" : $"Taarruz gücün {q.AskerGucu(true) * q.Carpan:0.0}, gereken {M.EtkinDusman(q):0.0} üstü"; });
@@ -232,7 +237,7 @@ namespace CepheArkasi.Oyun
             {
                 int u = q; M.UretimBedeli(t, u, out float yuk, out float celik); VisualElement g;
                 if (t == YapiTuru.Kisla) g = AskerKarti(u, "", false); else if (t == YapiTuru.TankFabrikasi) g = TankKarti(u, "", false);
-                else g = Birlik(TankResmi(u == 0 ? o.Dost.avci : o.Dost.bombardiman), u == 0 ? "Avcı uçağı" : "Bombardıman uçağı", u == 0 ? "Bombardımanı durdurur, düşman deposuna baskın yapar" : "Seçtiğin cephede bir tankı ya da birliği vurur", u == 0 ? "Cephedeki askere doğrudan etkisi yok" : "Sefer arasında 1,5 saat bekler, düşebilir", 0f, 0f, 0f, false);
+                else g = Birlik(TankResmi(u == 0 ? o.Dost.avci : o.Dost.bombardiman), u == 0 ? "Avcı uçağı" : "Bombardıman uçağı", u == 0 ? "Cephede siperleri tarar, bombardımanı durdurur, düşman deposuna baskın yapar" : "Bir tankı ve bir birliği (tank yoksa iki birliği) yok eder, düşmanı sersemletir", u == 0 ? "Pahalı; sis ve fırtınada kalkamaz" : "En pahalı uçak; sefer arasında 1,5 saat bekler, düşebilir", 0f, 0f, 0f, false);
                 var d = Stil.Dugme(g, "Üret", () => { string e = M.UretimEngeli(t, u); if (e != null || !M.UretimEkle(t, u)) Hata(e); else { o.Ses?.Cal("siparis", 0.6f); Tik(); } }, 15f, Stil.Kirmizi); var l = Stil.Yaz(g, "", 12f, false, Stil.Soluk); l.style.unityTextAlign = TextAnchor.UpperCenter; Canli(l, () => $"{Sure(yuk / Mathf.Max(0.01f, M.UretimHizi(t)))}{(celik > 0f ? $"\n{celik:0} çelik" : "")}"); guncel.Add(() => d.SetEnabled(M.UretimEngeli(t, u) == null));
             }
             Baslik(Plan ? "SIRA  (üretim savaşla başlar)" : "SIRA"); if (h.Sira.Count == 0) Not("Sırada iş yok.");
@@ -265,7 +270,7 @@ namespace CepheArkasi.Oyun
 
         void MeydanPaneli()
         {
-            Not("Avcı filoları bir hedefi bombardımandan korur ya da düşman deposuna baskın yapar.", Stil.Yazi);
+            Not("Avcı filoları bir hedefi bombardımandan korur ya da düşman deposuna baskın yapar. Bir cepheye verirsen alçaktan siperleri de tarar.", Stil.Yazi);
             if (M.Durum == MacDurumu.Planlama) Stil.Dugme(panelIc, $"Filo al ({M.Ayar.FiloBedeli} hava puanı)", () => { if (!M.FiloAl()) Hata("Hava puanı yetmiyor"); else Tik(); }, 16f);
             if (M.Filolar.Count == 0) Not("Filon yok. Savaşta uçak fabrikası yeni avcı üretir."); if (seciliFilo >= M.Filolar.Count) seciliFilo = 0;
             for (int i = 0; i < M.Filolar.Count; i++)

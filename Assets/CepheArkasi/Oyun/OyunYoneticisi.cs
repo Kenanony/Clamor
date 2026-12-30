@@ -26,6 +26,7 @@ namespace CepheArkasi.Oyun
         public Engeller Engel { get; private set; }
         public Otlar Otlar { get; private set; }
         public YolBulucu Yollar { get; private set; }
+        public Asfalt Asfalt { get; private set; }
         public Secim Secim { get; private set; }
         public Ogretici Ogretici { get; private set; }
         public readonly List<string> Olaylar = new List<string>();
@@ -42,9 +43,9 @@ namespace CepheArkasi.Oyun
             Efekt = GetComponent<Efektler>(); Ses = GetComponent<Ses>();
             // Ray için kazılan yerler dosyaya yazılmasın diye arazinin kopyasıyla oynanır.
             zemin = Instantiate(arazi.terrainData); arazi.terrainData = zemin; arazi.GetComponent<TerrainCollider>().terrainData = zemin;
-            var ag = gameObject.AddComponent<Agaclar>(); ag.Kur(arazi); Otlar = gameObject.AddComponent<Otlar>(); Engel = new Engeller(arazi, ag, Otlar); gameObject.AddComponent<GoruntuAyari>();
+            KabartiKapat(new List<Vector3>(), 0f); var ag = gameObject.AddComponent<Agaclar>(); ag.Kur(arazi); Otlar = gameObject.AddComponent<Otlar>(); Engel = new Engeller(arazi, ag, Otlar, Harita.yol); foreach (var r in Harita.rota) if (r.tur == "kamyon") for (int i = 1; i < r.nokta.Length; i++) { var l = new List<Vector3>(); float d = Vector3.Distance(r.nokta[i - 1].V, r.nokta[i].V); for (float s = 0f; s <= d; s += 2f) l.Add(Vector3.Lerp(r.nokta[i - 1].V, r.nokta[i].V, d < 0.01f ? 0f : s / d)); Engel.YolEkle(l, 9f); } gameObject.AddComponent<GoruntuAyari>();
             YeniMac();
-            Insaat = gameObject.AddComponent<InsaatKipi>();
+            Asfalt = new Asfalt(this); Insaat = gameObject.AddComponent<InsaatKipi>();
             gameObject.AddComponent<Birlikler>();
             gameObject.AddComponent<Tasitlar>();
             gameObject.AddComponent<Ucaklar>(); Yollar = new YolBulucu(this); Secim = gameObject.AddComponent<Secim>(); Ogretici = gameObject.AddComponent<Ogretici>();
@@ -70,8 +71,18 @@ namespace CepheArkasi.Oyun
 
         // ---------------- Arazi yardımcıları ----------------
 
-        TerrainData zemin;
-        void OnDestroy() { if (zemin != null) Destroy(zemin); }
+        TerrainData zemin; Texture2D duzMaske; Color32[] duzBoya; bool duzKirli;
+        // Ekran kartı silinen dokuyu ve araziyi okumasın diye önce bağları kopar.
+        void OnDestroy() { Shader.SetGlobalTexture("_DuzMaske", Texture2D.blackTexture); if (arazi != null) arazi.enabled = false; if (zemin != null) Destroy(zemin); if (duzMaske != null) Destroy(duzMaske); }
+
+        /// <summary>Yol ve pist altında arazinin kabartısını kapatır; taş ve ot asfalttan fışkırmaz.</summary>
+        public void KabartiKapat(List<Vector3> n, float r)
+        {
+            const int En = 1400, Bo = 1120; if (duzMaske == null) { duzMaske = new Texture2D(En, Bo, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp }; duzBoya = new Color32[En * Bo]; duzMaske.SetPixels32(duzBoya); duzMaske.Apply(false); Shader.SetGlobalTexture("_DuzMaske", duzMaske); }
+            for (int i = 1; i < n.Count; i++) { float d = Vector3.Distance(n[i - 1], n[i]); for (float s = 0f; s <= d; s += 1f) { Vector3 p = Vector3.Lerp(n[i - 1], n[i], d < 0.01f ? 0f : s / d); int cx = Mathf.RoundToInt(p.x + 699.5f), cz = Mathf.RoundToInt(p.z + 419.5f), q = Mathf.CeilToInt(r + 1.5f); for (int z = Mathf.Max(0, cz - q); z <= Mathf.Min(Bo - 1, cz + q); z++) for (int x = Mathf.Max(0, cx - q); x <= Mathf.Min(En - 1, cx + q); x++) { float dx = x - 699.5f - p.x, dz = z - 419.5f - p.z; byte v = (byte)(255f * Mathf.Clamp01((r + 1.5f - Mathf.Sqrt(dx * dx + dz * dz)) / 1.5f)); int k = z * En + x; if (v > duzBoya[k].r) duzBoya[k] = new Color32(v, v, v, 255); } } }
+            duzKirli = true;
+        }
+        void LateUpdate() { if (!duzKirli) return; duzKirli = false; duzMaske.SetPixels32(duzBoya); duzMaske.Apply(false); }
 
         /// <summary>Rayın altında kalan tümseği eğimli bir yarma olarak kazar.</summary>
         public void Yar(List<Vector3> yol)
@@ -93,6 +104,34 @@ namespace CepheArkasi.Oyun
             if (degisti) zemin.SetHeights(i0, j0, h);
         }
 
+        /// <summary>Bir çizginin çevresindeki araziyi değiştirir. f(uzaklık, çizgi boyunca yer, eski yükseklik) yeni yüksekliği verir.</summary>
+        public void Isle(List<Vector3> cizgi, float r, System.Func<float, float, float, float> f)
+        {
+            Vector3 k = arazi.transform.position, b = zemin.size; int n = zemin.heightmapResolution - 1; float mx = b.x / n, mz = b.z / n;
+            int i0 = Mathf.Clamp(Mathf.FloorToInt((cizgi.Min(p => p.x) - r - k.x) / mx), 0, n), i1 = Mathf.Clamp(Mathf.CeilToInt((cizgi.Max(p => p.x) + r - k.x) / mx), 0, n), j0 = Mathf.Clamp(Mathf.FloorToInt((cizgi.Min(p => p.z) - r - k.z) / mz), 0, n), j1 = Mathf.Clamp(Mathf.CeilToInt((cizgi.Max(p => p.z) + r - k.z) / mz), 0, n);
+            var h = zemin.GetHeights(i0, j0, i1 - i0 + 1, j1 - j0 + 1);
+            for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++)
+            {
+                float x = k.x + i * mx, z = k.z + j * mz, en = r, yer = 0f, t = 0f; bool var = false;
+                for (int s = 1; s < cizgi.Count; s++) { float ax = cizgi[s - 1].x, az = cizgi[s - 1].z, dx = cizgi[s].x - ax, dz = cizgi[s].z - az, l2 = dx * dx + dz * dz, l = Mathf.Sqrt(l2), u = l2 < 1e-6f ? 0f : Mathf.Clamp01(((x - ax) * dx + (z - az) * dz) / l2), ex = ax + dx * u - x, ez = az + dz * u - z, d = Mathf.Sqrt(ex * ex + ez * ez); if (d < en) { en = d; yer = t + l * u; var = true; } t += l; }
+                if (var) h[j - j0, i - i0] = Mathf.Clamp01((f(en, yer, h[j - j0, i - i0] * b.y + k.y) - k.y) / b.y);
+            }
+            zemin.SetHeights(i0, j0, h);
+        }
+
+        /// <summary>Yolu ray seviyesine yumuşak rampayla çıkarır.</summary>
+        public void Rampa(Gecit g)
+        {
+            const float L = 17f; var c = new List<Vector3> { g.yer - g.yon * L, g.yer + g.yon * L };
+            Isle(c, g.gen / 2f + 3.5f, (d, s, e) => { float t = Mathf.SmoothStep(0f, 1f, Mathf.Max(0f, Mathf.Abs(s - L) - 2.4f) / (L - 2.4f)), yan = Mathf.SmoothStep(0f, 1f, (d - g.gen / 2f) / 3.5f); return e < 0.4f ? e : Mathf.Lerp(Mathf.Lerp(g.yer.y + 0.02f, e, t), e, yan); }); Asfalt?.Yenile(g.yer, L + 3f);
+        }
+
+        /// <summary>Çalışma sırasında siper kazar: haritadaki siperlerle aynı kesit.</summary>
+        public void SiperKaz(List<Vector3> c, float derin)
+        {
+            Isle(c, 5.5f, (d, s, e) => { if (e < 0.5f) return e; float dr = Mathf.Min(derin, Mathf.Max(0f, e - 0.45f)); return e - dr * (1f - Mathf.SmoothStep(0f, 1f, (d - 0.7f) / 1f)) + 0.75f * Mathf.Exp(-(d - 2.9f) * (d - 2.9f) / 0.81f); });
+        }
+
         /// <summary>Binanın altını düzler: tümseği keser, çukuru doldurur, kenarı yumuşak bir şevle araziye bağlar.</summary>
         public void Duzle(Vector3 merkez, float yon, float hx, float hz, float y)
         {
@@ -109,6 +148,9 @@ namespace CepheArkasi.Oyun
         static float Ornek(float[,] h, int i, int j) => h[Mathf.Clamp(j, 0, h.GetLength(0) - 1), Mathf.Clamp(i, 0, h.GetLength(1) - 1)];
 
         public float Yukseklik(float x, float z) => arazi.SampleHeight(new Vector3(x, 0f, z)) + arazi.transform.position.y;
+        Tasitlar tasit;
+        /// <summary>Tren hareket ederken bu noktaya değecek kadar yakın mı.</summary>
+        public bool TrenYolda(Vector3 p) { if (tasit == null) tasit = GetComponent<Tasitlar>(); return tasit != null && tasit.TrenYuruyor && tasit.TreneUzaklik(p) < 7.5f; }
         /// <summary>Askerin bastığı yer: arazi ya da rıhtım üstü.</summary>
         public float Basilan(float x, float z) => Engel.Ust(x, z, Yukseklik(x, z));
         public Vector3 Zemin(float x, float z) => new Vector3(x, Yukseklik(x, z), z);

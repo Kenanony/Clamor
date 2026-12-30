@@ -45,7 +45,6 @@ namespace CepheArkasi.Core
 
         readonly Random rastgele;
         readonly List<float> puanIadeleri = new List<float>();
-        float cikarmaTakviyeSaati = 3f;
 
         public Mac(Ayar ayar, int tohum, int[] dusmanPlani = null)
         {
@@ -245,7 +244,7 @@ namespace CepheArkasi.Core
         {
             var b = Bolgeler[bolge];
             return Durum == MacDurumu.Savas && !Ayar.Cikarma && Hava != HavaDurumu.Firtina && !IkinciHat && Evre == SaldiriEvresi.IlkSaldiri
-                && !b.Itiyor && b.DusmanKuvvet > 0 && b.AskerGucu(true) * b.Carpan > EtkinDusman(b);
+                && !b.Itiyor && b.Mevzi == Mevzi.On && b.DusmanKuvvet > 0 && b.AskerGucu(true) * b.Carpan > EtkinDusman(b);
         }
 
         public bool ItmeyeBasla(int bolge)
@@ -281,7 +280,7 @@ namespace CepheArkasi.Core
         {
             Bildir(b.Ad + " alındı, ikinci hatta ilerle");
             IkinciHat = true;
-            YoldakileriTopla(); int birlik = Ayar.IkinciHatEkBirlik, kamyon = KamyonSayisi;
+            DusmanNakilleri.Clear(); YoldakileriTopla(); int birlik = Ayar.IkinciHatEkBirlik, kamyon = KamyonSayisi;
             foreach (var q in Bolgeler) { birlik += q.Birlik; YedekTank[0] += q.Tanklar[0]; YedekTank[1] += q.Tanklar[1]; }
             Bolgeler = Kur(Ayar.IkinciHat);
             PlaniUygula(PlanUret(Ayar.AnaSaldiri, 3, 2), 3);
@@ -302,7 +301,7 @@ namespace CepheArkasi.Core
         void Cekil(float kurtulma)
         {
             CekilmeHakki = false; IkinciHat = true;
-            YoldakileriTopla(); int birlik = 0, dusmanSol = 0, dusmanOrta = 0, dusmanSag = 0; var tank = new int[3]; var bizim = new int[2];
+            DusmanNakilleri.Clear(); YoldakileriTopla(); int birlik = 0, dusmanSol = 0, dusmanOrta = 0, dusmanSag = 0; var tank = new int[3]; var bizim = new int[2];
             for (int i = 0; i < Bolgeler.Length; i++)
             {
                 birlik += Bolgeler[i].Birlik; bizim[0] += Bolgeler[i].Tanklar[0]; bizim[1] += Bolgeler[i].Tanklar[1]; tank[i <= 1 ? 0 : i == 2 ? 1 : 2] += Bolgeler[i].DusmanTank;
@@ -362,6 +361,7 @@ namespace CepheArkasi.Core
         {
             Saat += dh; EvreSaati += dh;
             foreach (var v in Vardiyalar) if (v.HazirlikSaat > 0f) v.HazirlikSaat -= dh;
+            foreach (var b in Bolgeler) { if (b.MevziSaat > 0f) b.MevziSaat -= dh; if (b.SersemSaat > 0f) b.SersemSaat -= dh; }
             for (int i = puanIadeleri.Count - 1; i >= 0; i--)
             {
                 puanIadeleri[i] -= dh;
@@ -375,6 +375,7 @@ namespace CepheArkasi.Core
             IkmaliDagit();
             if (Evre != SaldiriEvresi.Ara)
                 for (int i = 0; i < Bolgeler.Length && Durum == MacDurumu.Savas; i++) Cephe(Bolgeler[i], dh);
+            if (Durum == MacDurumu.Savas) SavunanYapayZeka(dh);
             if (Ayar.Cikarma && Durum == MacDurumu.Savas) CikarmaAdimi(dh);
             if (Durum == MacDurumu.Savas) EvreyiIlerlet();
         }
@@ -385,18 +386,18 @@ namespace CepheArkasi.Core
         /// <summary>Önce kamyonlar kendi bölgesini doyurur, sonra tren kalan ihtiyacı orantılı paylaştırır.</summary>
         void IkmaliDagit()
         {
-            float kamyonYuk = (IkinciHat ? Ayar.IkinciHatKamyonYuk : Ayar.KamyonYuk) * (Islak ? 0.5f : 1f);
+            float kamyonYuk = (IkinciHat ? Ayar.IkinciHatKamyonYuk : Ayar.KamyonYuk);
             float depo = DepoKapaliSaat > 0f ? 0f : DepoYarimSaat > 0f ? 0.5f : 1f;
             float tren = VagonToplami(VagonYuku.Cephane, -1) * depo, hava = HavaYuku;
             // Uçakların yakıtı önce trenden, yetmezse kamyonlardan kesilir.
             float trendenKesilen = Math.Min(tren, hava);
             tren -= trendenKesilen; hava -= trendenKesilen;
-            float kamyonToplam = KamyonSayisi * kamyonYuk * depo;
+            float kamyonToplam = 0f; for (int i = 0; i < Bolgeler.Length; i++) if (Bolgeler[i].Kamyon > 0) kamyonToplam += Bolgeler[i].Kamyon * kamyonYuk * KamyonVerimi(i) * depo;
             float kamyonOran = kamyonToplam <= 0f ? 0f : Math.Max(0f, 1f - hava / kamyonToplam) * depo;
-            foreach (var b in Bolgeler)
+            for (int i = 0; i < Bolgeler.Length; i++)
             {
-                float gerek = b.GerekenYuk(Ayar);
-                b.GelenYuk = Math.Min(gerek, b.Kamyon * kamyonYuk * kamyonOran);
+                var b = Bolgeler[i]; float gerek = b.GerekenYuk(Ayar);
+                b.GelenYuk = b.Kamyon == 0 ? 0f : Math.Min(gerek, b.Kamyon * kamyonYuk * KamyonVerimi(i) * kamyonOran);
             }
             // Bir bölgeye ayrılan vagon önce orayı doyurur, artanı ortak yüke katılır.
             for (int i = 0; i < Bolgeler.Length; i++)
@@ -430,6 +431,8 @@ namespace CepheArkasi.Core
             if (b.Kuvvet <= 0) return;
             TankAvi(b, dh);
             float fark = b.Guc - EtkinDusman(b) - 1f;   // savunanın siperi: +1
+            // Ele geçen siperde tutunan birlik ilerlemez ama yavaş erir; savunan hattını biraz onarır.
+            bool tutun = b.Mevzi == Mevzi.Geri; if (tutun && fark > 0f) { b.Dayaniklilik = Math.Min(100f, b.Dayaniklilik + 2f * dh); return; }
             if (fark > 0f)
             {
                 b.Dayaniklilik -= Ayar.HasarKatsayisi * fark * dh * (Islak ? 0.75f : 1f);
@@ -440,7 +443,7 @@ namespace CepheArkasi.Core
             }
             else if (fark < 0f)
             {
-                b.DusmanKayipSayaci += dh / Ayar.CikarmaKayipSaat;
+                b.DusmanKayipSayaci += dh / (Ayar.CikarmaKayipSaat * (tutun ? Ayar.SiperKayipYavas : 1f));
                 if (b.DusmanKayipSayaci < 1f) return;
                 b.DusmanKayipSayaci -= 1f; b.Eksilt();
                 Bildir(b.Ad + ": bir birlik kaybedildi");
@@ -449,16 +452,6 @@ namespace CepheArkasi.Core
 
         void CikarmaAdimi(float dh)
         {
-            cikarmaTakviyeSaati -= dh;
-            if (cikarmaTakviyeSaati <= 0f)
-            {
-                // Savunan, boş kıyılardaki birliği en çok baskı gören bölgeye kaydırır.
-                cikarmaTakviyeSaati = 3f;
-                Bolge hedef = null, kaynak = null;
-                foreach (var b in Bolgeler) if (b.Kuvvet > 0 && (hedef == null || b.Dayaniklilik < hedef.Dayaniklilik)) hedef = b;
-                foreach (var b in Bolgeler) if (b.Kuvvet == 0 && b.DusmanBirlik > 0 && (kaynak == null || b.DusmanBirlik > kaynak.DusmanBirlik)) kaynak = b;
-                if (hedef != null && kaynak != null && hedef.DusmanBirlik < Ayar.AnaSaldiri) { kaynak.DusmanBirlik--; hedef.DusmanBirlik++; Bildir(hedef.Ad + ": savunmaya takviye geldi"); }
-            }
             if (Saat >= Ayar.CikarmaSuresi) { Durum = MacDurumu.Kaybedildi; Bildir("Süre doldu, çıkarma durdu"); }
             else if (ToplamBirlik + ToplamTank == 0)
             {
@@ -486,10 +479,10 @@ namespace CepheArkasi.Core
             }
             if (fark > 0f)
             {
-                b.Dayaniklilik -= Ayar.HasarKatsayisi * fark * dh;
+                b.Dayaniklilik -= Ayar.HasarKatsayisi * fark * dh * (b.Mevzi == Mevzi.Geri ? Ayar.GeriSiperHasar : 1f);
                 if (b.Dayaniklilik <= 0f) { b.Dayaniklilik = 0f; BolgeDustu(b); }
             }
-            else if (fark < 0f && b.DusmanKuvvet > 0)
+            else if (fark < 0f && b.DusmanKuvvet > 0 && b.Mevzi == Mevzi.On)
             {
                 b.DusmanKayipSayaci += dh / Ayar.DusmanKayipSaat;
                 if (b.DusmanKayipSayaci >= 1f) { b.DusmanKayipSayaci -= 1f; if (b.DusmanBirlik > 0) b.DusmanBirlik--; else b.DusmanTank--; }

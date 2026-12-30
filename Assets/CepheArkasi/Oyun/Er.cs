@@ -10,22 +10,29 @@ namespace CepheArkasi.Oyun
         public const float Boy = 1.45f;              // Uzaktan seçilsin diye askerler büyütülür.
         const float KosuHizi = 2.62f * Boy, SinsiHizi = 0.83f * Boy, YuruHizi = 1.16f * Boy; // Kliplerin adım hızı.
 
-        public readonly AskerVarligi v; public readonly Transform t; readonly Animation a; readonly Transform silah;
+        public readonly AskerVarligi v; public readonly Transform t; readonly Animation a; readonly Transform silah, bel, boyun, bas;
         public int id, kare, bolge; public float sans; public bool yeni = true, yuruyor, savasta, saldiran, olu, kacan, ates, agir;
         public float sonu; public Vector3 kacis; public Vector3? ara; public float araY;
-        string klip = ""; float durusSaati, onceki; bool egik;
+        float yokus; public float Yokus => yokus;
+        /// <summary>Yokuşta gövde öne eğilir, baş yukarı bakar. Animasyondan sonra çağrılır.</summary>
+        public void Egil()
+        {
+            if (olu || Mathf.Abs(yokus) < 0.04f || klip == "") return; float g = yokus > 0f ? Mathf.Min(yokus * 48f, 34f) : Mathf.Max(yokus * 22f, -12f); Vector3 s = t.right;
+            bel.rotation = Quaternion.AngleAxis(g, s) * bel.rotation; boyun.rotation = Quaternion.AngleAxis(-g * 0.8f, s) * boyun.rotation; bas.rotation = Quaternion.AngleAxis(-g * 0.65f, s) * bas.rotation;
+        }
+        string klip = ""; float durusSaati, onceki; bool egik; int taraf;
 
         public Er(AskerVarligi v, Transform ust)
         {
             this.v = v; t = new GameObject("asker").transform; t.SetParent(ust, false); t.localScale = Vector3.one * Boy;
-            var g = Object.Instantiate(v.model, t); a = g.GetComponentInChildren<Animation>(); silah = Bul(g.transform, "Silah");
+            var g = Object.Instantiate(v.model, t); a = g.GetComponentInChildren<Animation>(); silah = Bul(g.transform, "Silah"); bel = Bul(g.transform, "Spine"); boyun = Bul(g.transform, "Neck"); bas = Bul(g.transform, "Head");
         }
 
         static Transform Bul(Transform t, string ad) { if (t.name == ad) return t; foreach (Transform c in t) { var r = Bul(c, ad); if (r != null) return r; } return null; }
 
         public void Sifirla(int yeniId, float s)
         {
-            id = yeniId; sans = s; yeni = true; yuruyor = savasta = saldiran = olu = kacan = ates = agir = false; ara = null; klip = ""; durusSaati = 0f; onceki = 0f; egik = false;
+            id = yeniId; sans = s; yeni = true; yokus = 0f; yuruyor = savasta = saldiran = olu = kacan = ates = agir = false; ara = null; klip = ""; durusSaati = 0f; onceki = 0f; egik = false;
             a.Stop(); t.gameObject.SetActive(true);
         }
 
@@ -59,16 +66,19 @@ namespace CepheArkasi.Oyun
             bool su = o.Basilan(p.x, p.z) < 0.1f && o.Basilan(hedef.x, hedef.z) > 0.1f; float esik = yuruyor ? 0.22f : ara != null ? 0.1f : mod == ErMod.Siper ? 0.9f : mod == ErMod.Acik ? su ? 0.4f : 2.5f + sans * 4.5f : 0.8f;
             if (uz > esik)
             {
-                yuruyor = true; d /= uz; Vector3 y = Vector3.MoveTowards(new Vector3(p.x, 0f, p.z), new Vector3(git.x, 0f, git.z), hiz * dt);
+                yuruyor = true; d /= uz; float egr = ara != null ? 0f : (o.Basilan(p.x + d.x * 1.8f, p.z + d.z * 1.8f) - o.Basilan(p.x - d.x * 1.2f, p.z - d.z * 1.2f)) / 3f; yokus = Mathf.Lerp(yokus, Mathf.Clamp(egr, -0.6f, 0.9f), 1f - Mathf.Exp(-5f * dt));
+                // Yokuş yukarı zorlanır: hız düşer, dikse koşu eğilerek tırmanışa döner.
+                float zor = yokus > 0f ? Mathf.Clamp(1f - yokus * 1.35f, 0.28f, 1f) : Mathf.Clamp(1f + yokus * 0.5f, 0.7f, 1f); hiz *= zor; float adim = Mathf.Min(uz, hiz * dt); if (ara == null) { d = o.Engel.Kay(p, d, adim, 0.6f, ref taraf); if (o.TrenYolda(p + d * 2f)) d = Vector3.zero; } bool dur = d.sqrMagnitude < 0.5f; Vector3 y = new Vector3(p.x, 0f, p.z) + d * adim; if (dur) { d = t.forward; }
                 float zemin = Mathf.Max(o.Basilan(y.x, y.z), -0.95f);
                 if (ara != null) { zemin = Mathf.Lerp(zemin, araY, Mathf.Clamp01((uz - 2.5f) / 4f)); if (uz < 0.5f) ara = null; }
                 else if (mod == ErMod.Siper && uz < 1.6f) zemin = Mathf.Lerp(hedef.y, zemin, uz / 1.6f);
                 y.y = Mathf.Lerp(p.y, zemin, 1f - Mathf.Exp(-10f * dt)); t.SetPositionAndRotation(y, Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(d), 420f * dt));
+                if (dur) { Oynat(savas ? "diz" : "bekle"); Dondur(don); return; }
                 bool suda = zemin < -0.35f; float h = suda ? hiz * 0.7f : hiz;
-                if (hiz > 3f) Oynat("kos", h / KosuHizi); else if (mod == ErMod.Siper) Oynat("sinsi", hiz / SinsiHizi); else Oynat("yuru", hiz / YuruHizi);
+                if (yokus > 0.38f && ara == null) Oynat("sinsi", Mathf.Clamp(hiz / SinsiHizi, 0.75f, 1.7f), 0.35f); else if (hiz > 3f || zor < 0.9f && hiz > 2.4f) Oynat("kos", h / KosuHizi); else if (mod == ErMod.Siper) Oynat("sinsi", hiz / SinsiHizi); else Oynat("yuru", hiz / YuruHizi);
                 if (suda && Random.value < 5f * dt) o.Efekt?.Sicrat(new Vector3(y.x, 0f, y.z)); durusSaati = 0f; Dondur(don); return;
             }
-            yuruyor = false; ara = null;
+            yuruyor = false; ara = null; yokus = Mathf.Lerp(yokus, 0f, 1f - Mathf.Exp(-4f * dt));
             Vector3 q = p; q.y = Mathf.Lerp(p.y, mod == ErMod.Siper ? hedef.y : Mathf.Max(o.Basilan(p.x, p.z), -0.95f), 1f - Mathf.Exp(-9f * dt));
             var r = bak;
             if (!savas) { Oynat("bekle"); }
@@ -96,7 +106,7 @@ namespace CepheArkasi.Oyun
     /// <summary>Paletli ya da tekerlekli araç: önce döner, yalnız önünün baktığı yöne gider. Araziye göre eğilir.</summary>
     public sealed class Arac
     {
-        public Transform t; public int kare, bolge; public bool yeni = true, yolda, bizim; float egim, yatis;
+        public Transform t; public int kare, bolge; public bool yeni = true, yolda, bizim; public float Egim => egim; float egim, yatis; System.Collections.Generic.List<Vector3> yol; Vector3 yolHedef; int yi, taraf;
 
         public void Isle(OyunYoneticisi o, Vector3 hedef, Quaternion bak, float hiz, float dt)
         {
@@ -105,15 +115,23 @@ namespace CepheArkasi.Oyun
             if (uz > 7f) yolda = true; else if (uz < 0.7f) yolda = false;
             if (yolda)
             {
+                // Uzak ya da kapalı yere yol bulur; kısa ve açıksa doğru gider.
+                if (yol == null || (yolHedef - hedef).sqrMagnitude > 64f) { yolHedef = hedef; yi = 1; yol = uz > 45f || !o.Engel.Acik(p, hedef, 2.6f) ? new System.Collections.Generic.List<Vector3>(o.Yollar.Bul(p, hedef)) : new System.Collections.Generic.List<Vector3> { p, hedef }; }
+                while (yi < yol.Count - 1 && new Vector2(yol[yi].x - p.x, yol[yi].z - p.z).sqrMagnitude < 30f) yi++;
+                d = yol[Mathf.Min(yi, yol.Count - 1)] - p; d.y = 0f; if (d.sqrMagnitude < 0.01f) d = hedef - p; d.y = 0f; if (o.TrenYolda(p + t.forward * 6f)) hiz = 0f; else d = Bos(o.Engel.Kay(p, d.normalized, 1.5f, 2.4f, ref taraf), d);
                 float ist = Quaternion.LookRotation(d).eulerAngles.y, fark = Mathf.Abs(Mathf.DeltaAngle(aci, ist)); aci = Mathf.MoveTowardsAngle(aci, ist, 60f * dt);
-                Vector3 f = Quaternion.Euler(0f, aci, 0f) * Vector3.forward; float g = fark < 80f ? Mathf.Clamp01(Mathf.Cos(fark * Mathf.Deg2Rad)) : 0f; g *= g; p += f * Mathf.Min(uz, hiz * g * dt);
+                Vector3 f = Quaternion.Euler(0f, aci, 0f) * Vector3.forward; float tr = (H(o, p + f * 4f) - H(o, p - f * 3f)) / 7f; hiz *= (tr > 0f ? Mathf.Clamp(1f - tr * 1.7f, 0.25f, 1f) : Mathf.Clamp(1f + tr * 0.6f, 0.65f, 1f)) * Mathf.Lerp(1f, o.Asfalt.Hiz(p, false), 0.8f);
+                // Yokuşta motor zorlanır: arkadan kara egzoz çıkar.
+                if (tr > 0.14f && Random.value < (4f + tr * 26f) * dt) o.Efekt?.Egzoz(p - f * 3.4f + Vector3.up * 1.9f, tr);
+                float g = fark < 80f ? Mathf.Clamp01(Mathf.Cos(fark * Mathf.Deg2Rad)) : 0f; g *= g; p += f * Mathf.Min(uz, hiz * g * dt);
                 if (g > 0.3f && Random.value < 4f * dt) o.Efekt?.YolTozu(p - f * 4f, false);
             }
-            else aci = Mathf.MoveTowardsAngle(aci, bak.eulerAngles.y, 35f * dt);
+            else { yol = null; aci = Mathf.MoveTowardsAngle(aci, bak.eulerAngles.y, 35f * dt); }
             var q = Quaternion.Euler(0f, aci, 0f); Vector3 i = q * Vector3.forward, s = q * Vector3.right; float hi = H(o, p + i * 3f), hg = H(o, p - i * 3f), hs = H(o, p + s * 1.7f), hl = H(o, p - s * 1.7f), k = 1f - Mathf.Exp(-6f * dt);
-            egim = Mathf.Lerp(egim, Mathf.Clamp(-Mathf.Atan2(hi - hg, 6f) * Mathf.Rad2Deg, -28f, 28f), k); yatis = Mathf.Lerp(yatis, Mathf.Clamp(Mathf.Atan2(hs - hl, 3.4f) * Mathf.Rad2Deg, -20f, 20f), k);
+            egim = Mathf.Lerp(egim, Mathf.Clamp(-Mathf.Atan2(hi - hg, 6f) * Mathf.Rad2Deg, -34f, 34f), k); yatis = Mathf.Lerp(yatis, Mathf.Clamp(Mathf.Atan2(hs - hl, 3.4f) * Mathf.Rad2Deg, -20f, 20f), k);
             p.y = Mathf.Max((hi + hg + hs + hl) / 4f, 0f); t.SetPositionAndRotation(p, Quaternion.Euler(egim, aci, yatis));
         }
+        static Vector3 Bos(Vector3 a, Vector3 b) => a.sqrMagnitude < 0.5f ? b : a;
         static float H(OyunYoneticisi o, Vector3 p) => Mathf.Max(o.Yukseklik(p.x, p.z), 0f);
         public Vector3 Namlu => t.position + t.forward * 5.4f + Vector3.up * 2.5f;
     }

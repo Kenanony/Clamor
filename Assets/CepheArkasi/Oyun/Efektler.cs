@@ -72,6 +72,13 @@ namespace CepheArkasi.Oyun
         public void Toz(Vector3 p, float g) { for (int i = 0; i < 14; i++) At(buhar, p + new Vector3(R(-8f, 8f), 0.5f, R(-8f, 8f)) * g * 0.6f, Vector3.up * 1.2f, 6f * g * 0.6f, 2f, new Color(0.62f, 0.55f, 0.42f, 0.55f)); }
         public void YolTozu(Vector3 p, bool camur) => At(buhar, p + Vector3.up * 0.5f, Vector3.up * 0.8f, camur ? 1.6f : 4.6f, camur ? 0.9f : 2.1f, camur ? new Color(0.3f, 0.25f, 0.18f, 0.6f) : new Color(0.66f, 0.58f, 0.45f, 0.42f));
 
+        /// <summary>Zorlanan motorun egzozu.</summary>
+        public void Egzoz(Vector3 p, float g) => At(duman, p, new Vector3(R(-0.5f, 0.5f), R(1.2f, 2.2f), R(-0.5f, 0.5f)), R(1.2f, 2f) + g * 2f, R(1.2f, 2f), new Color(0.12f, 0.12f, 0.12f, 0.6f));
+        /// <summary>Geri çekilmeyi örten sis bombası.</summary>
+        public void SisPerdesi(Vector3 p) { p = o.Zemin(p); p.y = Mathf.Max(0f, p.y); for (int i = 0; i < 9; i++) At(duman, p + new Vector3(R(-6f, 6f), R(0.5f, 2.5f), R(-4f, 4f)), new Vector3(R(-0.6f, 0.6f), R(0.4f, 1.3f), R(-0.6f, 0.6f)), R(8f, 13f), R(6f, 9f), new Color(0.80f, 0.80f, 0.78f, 0.62f)); }
+        /// <summary>Vurulan uçağın ardındaki kara duman.</summary>
+        public void DumanIzi(Vector3 p, bool alev) { At(duman, p, Random.insideUnitSphere, R(3f, 5.5f), R(2.2f, 3.6f), new Color(0.07f, 0.07f, 0.07f, 0.85f)); if (alev) At(ates, p, Random.insideUnitSphere, R(1.6f, 3f), 0.35f, new Color(1f, 0.6f, 0.28f, 1f)); }
+
         public void Sicrat(Vector3 p) { for (int i = 0; i < 3; i++) At(su, p + new Vector3(R(-0.5f, 0.5f), 0f, R(-0.5f, 0.5f)), new Vector3(R(-1f, 1f), R(2f, 4.5f), R(-1f, 1f)), R(0.5f, 1.1f), R(0.35f, 0.6f), new Color(0.86f, 0.91f, 0.94f, 0.6f)); }
 
         public void Atis(Vector3 a, Vector3 b)

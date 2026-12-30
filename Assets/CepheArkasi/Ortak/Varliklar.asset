@@ -171,6 +171,10 @@ MonoBehaviour:
   kopruDemiri: {fileID: 2100000, guid: d18d86aaf08b3ee4abb858f5c0602a8b, type: 2}
   tas: {fileID: 2100000, guid: 07a89f134a633154789c17eb3b4d15bf, type: 2}
   hayalet: {fileID: 2100000, guid: 04c96e8c84ff3614ab08edda0eb57a27, type: 2}
+  asfalt: {fileID: 2100000, guid: 808acc4506e09c54eb0dcf4e6597fe73, type: 2}
+  levha: {fileID: 2100000, guid: efe1cf28810215844a48bcc843d71ac4, type: 2}
+  pist: {fileID: 2100000, guid: e458871b98817cc43be2203513d4eddf, type: 2}
+  siperToprak: {fileID: 2100000, guid: 59c64ad503de6f54daf1775c1e0867dc, type: 2}
   sesler:
   - {fileID: 8300000, guid: ef83e766d592bf949b883531f37b5ae8, type: 3}
   - {fileID: 8300000, guid: 1b5d055a76fa2d44cb18314b03e88c86, type: 3}
