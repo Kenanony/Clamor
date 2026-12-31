@@ -17,6 +17,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Ahsap kaplama
+    second: {fileID: 2100000, guid: 75fcf6256ac2bc54093451d1c63a757f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Amip kamuflaj
     second: {fileID: 2100000, guid: a7a783335bcd22845a1b83abf98a11b1, type: 2}
   - first:
@@ -52,6 +57,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Beyaz boya
+    second: {fileID: 2100000, guid: ae96c3e1728f7354292d0a09152b6dfc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Branda
     second: {fileID: 2100000, guid: a1883adc466555d4b9e11fbfe39fabbb, type: 2}
   - first:
@@ -62,8 +72,18 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Celik guverte
+    second: {fileID: 2100000, guid: 06efc1ef92db4574dbf10e9e5121165d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Demir
     second: {fileID: 2100000, guid: d18d86aaf08b3ee4abb858f5c0602a8b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Direk boyasi
+    second: {fileID: 2100000, guid: 41b99d88a5ca12740b0ee7126311d6a7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -342,6 +362,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Savas grisi
+    second: {fileID: 2100000, guid: 059bcf60f61c2974683285ed631ae00b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Savas koyusu
+    second: {fileID: 2100000, guid: f5a1500728a970547b2fc2aab184ae06, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Siva
     second: {fileID: 2100000, guid: ec7d65c1f434c714db78dab709dc9e00, type: 2}
   - first:
@@ -362,6 +392,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Su alti boyasi
+    second: {fileID: 2100000, guid: 8f15f79946815944884271bb9e9c115f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Su hatti bandi
+    second: {fileID: 2100000, guid: 192cc8aeb7c38a74b95de73638cdf068, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Tampon
     second: {fileID: 2100000, guid: f55ff3dac21d487449312da670574e0d, type: 2}
   - first:
@@ -374,6 +414,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Ten
     second: {fileID: 2100000, guid: 9bebf5a9ac9cfa9409d8504e6f780245, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tik guverte
+    second: {fileID: 2100000, guid: 27bdbe08f7590424c9d61e28ab313a71, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -464,6 +509,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Yaprak T sogut
     second: {fileID: 2100000, guid: b5036a8dda61a7248bde6da97b909820, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Yuk govdesi
+    second: {fileID: 2100000, guid: 8ebf2848a68d38c4186e43434d1446f9, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -491,7 +541,7 @@ ModelImporter:
     extraExposedTransformPaths: []
     extraUserProperties: []
     clipAnimations: []
-    isReadable: 0
+    isReadable: 1
   meshes:
     lODScreenPercentages:
     - 0.25

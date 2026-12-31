@@ -79,7 +79,7 @@ namespace CepheArkasi.Oyun
 
         void Update()
         {
-            Esitle(); var kam = Camera.main; if (kam != null) foreach (var r in raylar.Values) r.UzakGoster(kam.transform.position);
+            Esitle(); Canlandir(); var kam = Camera.main; if (kam != null) foreach (var r in raylar.Values) r.UzakGoster(kam.transform.position);
             var m = o.Mac;
             if (Arac == InsaatAraci.Yok) return;
             if (m.Durum == MacDurumu.Kazanildi || m.Durum == MacDurumu.Kaybedildi) { Sec(InsaatAraci.Yok); return; }
@@ -215,7 +215,7 @@ namespace CepheArkasi.Oyun
             Vector3 a = yol[0], b = yol[yol.Count - 1];
             if (!o.Mac.RayDose(new Nokta(a.x, a.z), new Nokta(b.x, b.z), uzunluk, kopru)) return null;
             var r = o.Mac.Raylar[o.Mac.Raylar.Count - 1];
-            o.Engel.Temizle(yol, 5f); o.Yar(yol); Gecit.Bul(o, yol, Gecitler); var g = new RayGorunumu(o, transform, null); g.Ciz(yol); raylar[r] = g; o.Engel.RayDegisti();
+            o.Engel.Temizle(yol, 5f); o.Yar(yol); Gecit.Bul(o, yol, Gecitler); var g = new RayGorunumu(o, transform, null); g.Ciz(yol); g.Kismi(0f, out _); dosenen.Add((g, Time.time, Mathf.Clamp(uzunluk / 22f, 1.5f, 6f))); raylar[r] = g; o.Engel.RayDegisti();
             return r;
         }
 
@@ -346,6 +346,35 @@ namespace CepheArkasi.Oyun
             o.Ses?.Cal("sok"); o.Efekt?.Toz(p, 2f);
         }
 
+        // ---------------- İnşaat ve üretim canlandırması ----------------
+
+        readonly List<(RayGorunumu g, float bas, float sure)> dosenen = new List<(RayGorunumu, float, float)>();
+        /// <summary>Son kurulan binanın inşaatı ne kadar ilerledi; deneme çekimi için.</summary>
+        public bool InsaatSuruyor => GetComponentInChildren<InsaatAnim>() != null;
+
+        void Canlandir()
+        {
+            for (int i = dosenen.Count - 1; i >= 0; i--)
+            {
+                var d = dosenen[i]; if (!raylar.ContainsValue(d.g)) { dosenen.RemoveAt(i); continue; } float u = Mathf.Clamp01((Time.time - d.bas) / d.sure); d.g.Kismi(u, out Vector3 uc); if (Random.value < 12f * Time.deltaTime) o.Efekt?.InsaatTozu(uc + Vector3.up * 0.5f); if (Random.value < 3f * Time.deltaTime) o.Efekt?.Kaynak(uc + Vector3.up * 0.4f); if (u >= 1f) dosenen.RemoveAt(i);
+            }
+            o.Asfalt?.Dose(); if (!o.Akiyor) return;
+            foreach (var t in new[] { YapiTuru.TankFabrikasi, YapiTuru.UcakFabrikasi }) if (Random.value < 2.2f * Time.deltaTime) { var y = YapiNesnesi(t); if (y != null && o.Mac.Hane(t).Sira.Count > 0) o.Efekt?.Kaynak(y.TransformPoint(t == YapiTuru.TankFabrikasi ? new Vector3((Random.value < 0.5f ? -6.5f : 6.5f) + Random.Range(-1.6f, 1.6f), 2f, Random.Range(-3f, 2.5f)) : new Vector3(Random.Range(-3f, 3f), 2.2f, Random.Range(-2f, 4f)))); }
+        }
+
+        /// <summary>Binanın içi: tank fabrikasında yapım hâlindeki kulesiz tanklar ve vince asılı kule, uçak fabrikasında ışık.</summary>
+        GameObject Donanim(YapiTuru t, Transform bina)
+        {
+            if (t != YapiTuru.TankFabrikasi && t != YapiTuru.UcakFabrikasi) return null; var kok = new GameObject("Donanım"); kok.transform.SetParent(bina.parent, false); kok.transform.SetPositionAndRotation(bina.position, bina.rotation);
+            for (int i = 0; i < 2; i++) { var l = new GameObject("Atölye ışığı").AddComponent<Light>(); l.transform.SetParent(kok.transform, false); l.transform.localPosition = new Vector3(i == 0 ? -6f : 6f, 6.2f, t == YapiTuru.TankFabrikasi ? 1f : 2f); l.type = LightType.Point; l.range = 19f; l.intensity = 55f; l.color = new Color(1f, 0.86f, 0.66f); l.shadows = LightShadows.None; }
+            if (t == YapiTuru.UcakFabrikasi) return kok;
+            Transform Bul(Transform a, string ad) { if (a.name == ad) return a; foreach (Transform c in a) { var r = Bul(c, ad); if (r != null) return r; } return null; }
+            GameObject Tank(Vector3 y) { var g = Instantiate(o.Dost.tank, kok.transform); g.transform.localScale *= 1.05f; g.transform.localPosition = y; g.transform.localRotation = Quaternion.identity; return g; }
+            foreach (float x in new[] { -6.5f, 6.5f }) { var g = Tank(new Vector3(x, 0.78f, -1.5f)); var ku = Bul(g.transform, "Kule"); if (ku != null) ku.gameObject.SetActive(false); else Debug.LogWarning("Kule bulunamadı: " + g.name); }
+            var as_ = Tank(new Vector3(-6.5f, 0f, -4f)); var kule = Bul(as_.transform, "Kule"); if (kule == null) { Destroy(as_); return kok; }
+            foreach (Transform c in kule.parent) if (c != kule) c.gameObject.SetActive(false); as_.transform.position += kok.transform.TransformPoint(new Vector3(-6.5f, 3.55f, -2.2f)) - kule.position; return kok;
+        }
+
         // ---------------- Kural durumunu sahneye yansıt ----------------
 
         void Esitle()
@@ -355,7 +384,7 @@ namespace CepheArkasi.Oyun
                 if (yapilar.ContainsKey(y)) continue;
                 Duzle(y.Tur, o.Zemin(y.Yer.X, y.Yer.Z), sonAci); 
                 yapilar[y] = Kur(Model(y.Tur), o.Zemin(y.Yer.X, y.Yer.Z), sonAci, Kaydirma(y.Tur));
-                o.Engel.YapiEkle(yapilar[y].transform.GetChild(0));
+                o.Engel.YapiEkle(yapilar[y].transform.GetChild(0)); InsaatAnim.Baslat(o, yapilar[y].transform.GetChild(0), Donanim(y.Tur, yapilar[y].transform.GetChild(0)));
                 Vector3 on = Quaternion.Euler(0f, sonAci, 0f) * Vector3.back; o.Engel.Temizle(new List<Vector3> { yapilar[y].transform.position, yapilar[y].transform.position + on * Kaydirma(y.Tur) }, y.Tur == YapiTuru.Istasyon ? 12f : 25f);
             }
             List<Yapi> sil = null;

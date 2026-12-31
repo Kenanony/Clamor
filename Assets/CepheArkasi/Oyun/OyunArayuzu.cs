@@ -184,7 +184,7 @@ namespace CepheArkasi.Oyun
         void Yenile()
         {
             bool savas = M.Durum == MacDurumu.Savas; if (Bitti) Sonuc();
-            string evre = M.Durum == MacDurumu.Planlama ? "Planlama" : M.Durum == MacDurumu.IkinciHatPlanlama ? "İkinci hat planı" : M.Ayar.Cikarma ? $"Çıkarma · kalan {Mathf.Max(0f, M.Ayar.CikarmaSuresi - M.Saat):0.0} saat"
+            string evre = M.Durum == MacDurumu.Planlama ? "Planlama" : M.Durum == MacDurumu.IkinciHatPlanlama ? "İkinci hat planı" : M.Ayar.Cikarma ? $"Çıkarma · {M.Saat:0.0} saat · {M.ToplamBirlik + M.ToplamTank} birlik"
                 : M.Evre == SaldiriEvresi.IlkSaldiri ? $"İlk saldırı {M.EvreSaati:0.0}/{M.Ayar.IlkSaldiriSaat:0} saat" : M.Evre == SaldiriEvresi.Ara ? $"Ara · {M.EvreSaati:0.0} saat" : $"İkinci saldırı {M.EvreSaati:0.0}/{M.Ayar.IkinciSaldiriSaat:0} saat";
             saat.text = Oturum.Baslik[o.bolum] + " · " + evre; hava.text = "Hava: " + Mac.HavaAdi(M.Hava) + (M.TahminVar ? $" · 1 saat sonra: {Mac.HavaAdi(M.Tahmin)}?" : ""); Stil.Goster(tahminKutusu, savas && M.TahminVar && !M.OyuncuTahminEtti);
             string Y(string a, string d) => $"{a} {R(d, Stil.Sari)}  ·  ";

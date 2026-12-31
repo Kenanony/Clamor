@@ -57,10 +57,50 @@ namespace CepheArkasi.Oyun
         void Nakiller()
         {
             if (birlik == null) birlik = GetComponent<Birlikler>();
-            foreach (var n in o.Mac.Nakiller) if (!n.Kosarak) KolGoster(n, () => Durak(n.Kaynak, n.Tank >= 0), () => Durak(n.Hedef, n.Tank >= 0), n.Tank < 0 ? o.Dost.kamyon : n.Tank == 0 ? o.Dost.tank : o.Dost.agirTank, n.Oran);
+            bool deniz = o.Mac.Ayar.Cikarma; if (deniz) DenizKollari();
+            foreach (var n in o.Mac.Nakiller) if (!n.Kosarak && !deniz) KolGoster(n, () => Durak(n.Kaynak, n.Tank >= 0), () => Durak(n.Hedef, n.Tank >= 0), n.Tank < 0 ? o.Dost.kamyon : n.Tank == 0 ? o.Dost.tank : o.Dost.agirTank, n.Oran);
             foreach (var n in o.Mac.DusmanNakilleri) KolGoster(n, () => birlik.DusmanGerisi(n.Kaynak), () => birlik.DusmanGerisi(n.Hedef), n.Tank ? o.Dusman.tank : o.Dusman.kamyon, n.Oran);
             sil.Clear(); foreach (var k in kollar) if (!(k.Key is Nakil q ? o.Mac.Nakiller.Contains(q) : o.Mac.DusmanNakilleri.Contains((DusmanNakli)k.Key))) sil.Add(k.Key);
             foreach (var n in sil) { foreach (var t in kollar[n].t) Ver(kollar[n].p, t); kollar.Remove(n); }
+        }
+
+        // ---------------- Denizden gelen takviye ----------------
+
+        sealed class DenizKolu { public Transform t; public GameObject p, yuk; public Er[] er; public List<Vector3> yol; public float u; public TrailRenderer iz; public Quaternion bas; }
+        readonly Dictionary<Nakil, DenizKolu> denizde = new Dictionary<Nakil, DenizKolu>(); readonly List<Nakil> denizSil = new List<Nakil>();
+        public Transform DenizTakviyesi { get { foreach (var k in denizde.Values) return k.t; return null; } }
+
+        /// <summary>Çıkarmada takviye kamyonla değil gemiyle gider: piyade çıkarma teknesinde, tank tank gemisinde.</summary>
+        void DenizKollari()
+        {
+            foreach (var n in o.Mac.Nakiller)
+            {
+                if (n.Kosarak) continue; bool tank = n.Tank >= 0; if (!denizde.TryGetValue(n, out var k))
+                {
+                    var v = o.varliklar; var p = tank ? v.tankGemisi : v.cikarmaTeknesi; k = denizde[n] = new DenizKolu { p = p, t = Instantiate(p, transform).transform, yol = DenizYolu(n.Kaynak, n.Hedef, tank) }; k.t.localScale *= tank ? 1f : 1.12f; var r = tank ? v.tankRampasi : v.rampa;
+                    if (r != null) { var q = Instantiate(r, k.t).transform; q.localPosition = tank ? new Vector3(15.3f, 1.75f, 0f) : new Vector3(6.3f, -0.05f, 0f); q.localRotation = tank ? Quaternion.Euler(0f, 0f, 78f) : Quaternion.identity; }
+                    if (tank) { k.yuk = Instantiate(n.Tank == 0 ? o.Dost.tank : o.Dost.agirTank, transform); k.yuk.transform.localScale *= 1.2f; }
+                    else { k.er = new Er[6]; for (int i = 0; i < 6; i++) { k.er[i] = new Er(o.Dost.askerler[(int)n.Sinif], transform); k.er[i].Sifirla(800000 + i, i / 6f); } }
+                    k.iz = Efektler.DumenSuyu(k.t, tank ? 4.2f : 2.2f, tank ? -13f : -5f); k.t.position = k.yol[0]; YolBulucu.Yer(k.yol, 0f, out Vector3 y0); y0.y = 0f; k.bas = Quaternion.LookRotation(y0.sqrMagnitude < 0.01f ? Vector3.forward : y0) * Quaternion.Euler(0f, -90f, 0f);
+                }
+                float dt = o.Akiyor ? Time.deltaTime : 0f; k.u = Mathf.MoveTowards(k.u, n.Oran, 0.6f * dt * Mathf.Max(1f, o.Hiz)); Vector3 y = YolBulucu.Yer(k.yol, k.u, out Vector3 yon); yon.y = 0f; y.y = 0.06f + 0.08f * Mathf.Sin(Time.time * 1.6f + n.ToplamSaat * 7f); if (yon.sqrMagnitude < 0.01f) yon = k.t.right;
+                var h = Quaternion.LookRotation(yon) * Quaternion.Euler(0f, -90f, 0f); k.bas = Quaternion.Slerp(k.bas, h, 1f - Mathf.Exp(-1.6f * Time.deltaTime)); k.t.SetPositionAndRotation(y, k.bas * Quaternion.Euler(1.4f * Mathf.Sin(Time.time * 1.2f), 0f, 0f));
+                if (k.iz != null) { var z = k.iz.transform; z.position = new Vector3(z.position.x, 0.14f, z.position.z); z.rotation = Quaternion.Euler(90f, 0f, 0f); k.iz.emitting = dt > 0f; }
+                if (k.yuk != null) k.yuk.transform.SetPositionAndRotation(k.t.TransformPoint(new Vector3(4.5f, 1.95f, 0f)), k.t.rotation * Quaternion.Euler(0f, 90f, 0f));
+                if (k.er != null) for (int j = 0; j < 6; j++) k.er[j].Tasi(k.t.TransformPoint(new Vector3(4.3f - (j / 2) * 2.1f, 0.08f, j % 2 == 0 ? 0.75f : -0.75f)), Quaternion.LookRotation(k.t.right), false, dt <= 0f);
+            }
+            denizSil.Clear(); foreach (var k in denizde.Keys) if (!o.Mac.Nakiller.Contains(k)) denizSil.Add(k);
+            foreach (var n in denizSil) { var k = denizde[n]; denizde.Remove(n); Destroy(k.t.gameObject); if (k.yuk != null) Destroy(k.yuk); if (k.er != null) foreach (var e in k.er) Destroy(e.t.gameObject); }
+        }
+
+        /// <summary>İskeleden kumsalın açığına ya da iki kumsalın açığı arasında deniz yolu.</summary>
+        List<Vector3> DenizYolu(int a, int b, bool tank)
+        {
+            Vector3 Acik(int i, out Vector3 yer) { birlik.DenizYeri(i, out yer, out var il, out _, out float ac); var q = o.Mac.Bolgeler[i]; int n = tank ? q.TankSayisi : q.Birlik; float yn = tank ? (n % 2 == 0 ? 1f : -1f) * (q.Birlik * 8.1f + 14f + n / 2 * 14f) : n * 8.1f + 4f; return yer + il * (ac - 3f) + Vector3.Cross(Vector3.up, il) * yn; }
+            if (a >= 0 && b >= 0) return new List<Vector3> { Acik(a, out _), Acik(b, out _) }; int k = Mathf.Max(a, b); Vector3 son = Acik(k, out var kum); var l = new List<Vector3>(); var r = YolBul("gemi", kum, out _); float uz = (son - kum).magnitude;
+            if (r != null) foreach (var q in r.nokta) { if ((new Vector3(q.x, 0f, q.z) - new Vector3(kum.x, 0f, kum.z)).magnitude < uz + 14f) break; l.Add(new Vector3(q.x, 0f, q.z)); }
+            // Yük mavnalarının yolundan yana kayar ki çarpışmasınlar.
+            for (int i = l.Count - 1; i >= 0; i--) { Vector3 yn = i < l.Count - 1 ? l[i + 1] - l[i] : i > 0 ? l[i] - l[i - 1] : Vector3.forward; if (i < l.Count - 1 && l.Count > 1) l[i] += Vector3.Cross(Vector3.up, yn.normalized) * -17f; } if (l.Count == 0) l.Add(new Vector3(son.x * 0.6f, 0f, -124f)); l.Add(son); if (a >= 0) l.Reverse(); return l;
         }
 
         bool Islak => o.Mac.Hava == HavaDurumu.Yagmur || o.Mac.Hava == HavaDurumu.Firtina;

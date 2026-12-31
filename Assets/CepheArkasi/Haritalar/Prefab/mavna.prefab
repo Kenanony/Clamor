@@ -41,20 +41,24 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3608845510920661274}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 1.3000002, y: 1.2, z: 0}
-  m_Size: 30.6
+  m_LocalReferencePoint: {x: 0.35539055, y: 4.750839, z: 0.0000009536743}
+  m_Size: 32.72922
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0
   m_LODs:
-  - screenRelativeHeight: 0.09
+  - screenRelativeHeight: 0.22
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 1640664632072380045}
-  - screenRelativeHeight: 0.006
+    - renderer: {fileID: 4984783613796809718}
+  - screenRelativeHeight: 0.07
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 3540699367441418684}
+    - renderer: {fileID: 4620713082718384602}
+  - screenRelativeHeight: 0.004
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 3826665018457207259}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0
 --- !u!1001 &9013056877348047351
@@ -115,14 +119,19 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
---- !u!23 &1640664632072380045 stripped
+--- !u!23 &3826665018457207259 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -1454661922577164422, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
+  m_CorrespondingSourceObject: {fileID: 5192585453021624364, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
   m_PrefabInstance: {fileID: 9013056877348047351}
   m_PrefabAsset: {fileID: 0}
---- !u!23 &3540699367441418684 stripped
+--- !u!23 &4620713082718384602 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -3731276088157732789, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
+  m_CorrespondingSourceObject: {fileID: -4812978649133926355, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
+  m_PrefabInstance: {fileID: 9013056877348047351}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &4984783613796809718 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 4051354222513566209, guid: 55226fd3366e8404ab8bdc7772ec5624, type: 3}
   m_PrefabInstance: {fileID: 9013056877348047351}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &8835629293330869788 stripped

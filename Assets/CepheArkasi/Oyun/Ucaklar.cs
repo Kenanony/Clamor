@@ -58,13 +58,13 @@ namespace CepheArkasi.Oyun
             var g = GameObject.CreatePrimitive(PrimitiveType.Capsule); bombaAg = g.GetComponent<MeshFilter>().sharedMesh; Destroy(g); bombaMal = o.varliklar.levha;
             o.Mac.DalgaVurdu += Vuruldu;
             o.Mac.BombaVurdu += b => { if (b >= o.Mac.Bolgeler.Length) return; o.Bolge(b, out var y, out var q); StartCoroutine(BombaSirasi(y, q)); };
-            o.Mac.TankVuruldu += b => { if (b < 0 || b >= o.Mac.Bolgeler.Length) return; o.Bolge(b, out var y, out var q); Vector3 v = o.Zemin(y + q * new Vector3(Random.Range(-12f, 12f), 0f, 28f)); v.y = Mathf.Max(0f, v.y); o.Efekt?.Patlama(v, 1f); o.Efekt?.Yangin(v, 10f); o.Ses?.Yerde("patlama", v, 0.7f); };
+            o.Mac.TankVuruldu += b => { if (b < 0 || b >= o.Mac.Bolgeler.Length) return; o.Bolge(b, out var y, out var q); Vector3 v = o.Zemin(y + q * new Vector3(Random.Range(-12f, 12f), 0f, 28f)); v.y = Mathf.Max(0f, v.y); o.Efekt?.Patlama(v, 1f, false); o.Efekt?.Yangin(v, 10f); o.Ses?.Yerde("patlama", v, 0.7f); };
             o.Mac.DusmanDeposuVuruldu += _ => { Vector3 p = o.Zemin(o.Harita.dusmanDepo.V); for (int i = 0; i < 5; i++) { Vector3 v = p + new Vector3(Random.Range(-28f, 28f), 0f, Random.Range(-14f, 14f)); v.y = Mathf.Max(0f, o.Yukseklik(v.x, v.z)); o.Efekt?.Patlama(v, 1.4f); } o.Efekt?.Yangin(p, 25f); o.Ses?.Yerde("patlama", p, 1f); };
         }
 
         System.Collections.IEnumerator BombaSirasi(Vector3 y, Quaternion q)
         {
-            for (int i = 0; i < 6; i++) { Vector3 v = o.Zemin(y + q * new Vector3(Random.Range(-7f, 7f), 0f, 16f + i * 5f)); v.y = Mathf.Max(0f, v.y); o.Efekt?.Patlama(v, 1.35f); if (i % 2 == 0) o.Ses?.Yerde("patlama", v, 0.9f); yield return new WaitForSeconds(0.14f); }
+            for (int i = 0; i < 6; i++) { Vector3 v = o.Zemin(y + q * new Vector3(Random.Range(-7f, 7f), 0f, (o.Mac.Ayar.Cikarma ? 7f : 16f) + (o.Mac.Ayar.Cikarma ? -i * 3.4f : i * 5f))); v.y = Mathf.Max(0f, v.y); o.Efekt?.Patlama(v, 1.35f); if (i % 2 == 0) o.Ses?.Yerde("patlama", v, 0.9f); yield return new WaitForSeconds(0.14f); }
         }
 
         void Vuruldu(int hedef, int koruma, float hasar)

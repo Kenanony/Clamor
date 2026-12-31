@@ -206,7 +206,7 @@ namespace CepheArkasi.Core
             if (kaynak >= 0 && Bolgeler[kaynak].Itiyor) return "Taarruzdaki birlik ayrılamaz";
             if (hedef >= 0 && !tank && Bolgeler[hedef].Birlik + Yolda(hedef, false) >= Ayar.BolgeBirlikSiniri) return Bolgeler[hedef].Ad + " dolu";
             if (hedef >= 0 && tank && Bolgeler[hedef].TankSayisi + Yolda(hedef, true) >= Ayar.BolgeTankSiniri) return Bolgeler[hedef].Ad + ": tank yeri dolu";
-            if (!tank && Durum == MacDurumu.Savas && BosKamyon <= 0) return "Boş nakliye kamyonu yok";
+            if (!tank && Durum == MacDurumu.Savas && BosKamyon <= 0) return Ayar.Cikarma ? "Boş çıkarma teknesi yok" : "Boş nakliye kamyonu yok";
             return null;
         }
 
@@ -273,7 +273,7 @@ namespace CepheArkasi.Core
                     var b = Bolgeler[h];
                     int tank = 0, birlik = 0;
                     for (int v = 0; v < Ayar.BombaVurus; v++) if (b.DusmanTank > 0 && tank == 0) { b.DusmanTank--; tank++; TankVuruldu?.Invoke(h); } else if (b.DusmanBirlik > 0) { b.DusmanBirlik--; birlik++; }
-                    b.SersemSaat = Ayar.SersemSaat;
+                    b.SersemSaat = Ayar.SersemSaat; b.DusmanSiperHasari = Math.Min(1f, b.DusmanSiperHasari + Ayar.SiperYikim);
                     Bildir(b.Ad + " bombalandı: " + (tank > 0 ? "1 tank" : "") + (tank > 0 && birlik > 0 ? " ve " : "") + (birlik > 0 ? birlik + " birlik" : "") + (tank + birlik > 0 ? " yok edildi" : "düşman dağıldı"));
                     BombaVurdu?.Invoke(h);
                 }

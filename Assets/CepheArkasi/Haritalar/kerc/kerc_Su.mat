@@ -27,8 +27,16 @@ Material:
         m_Texture: {fileID: 2800000, guid: afce7e3954aea2246a2cd285d05f63f9, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _Harita2:
+        m_Texture: {fileID: 2800000, guid: 144aeda05c154e846960f44651577fdb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _Kabarti:
         m_Texture: {fileID: 2800000, guid: 0d1e87ad39748104390275bb1300e358, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Kopuk:
+        m_Texture: {fileID: 2800000, guid: 5bff7afd19d62f845b95e98c31a01792, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []

@@ -98,8 +98,9 @@ namespace CepheArkasi.Oyun
         string Durum(Bolge b)
         {
             bool cik = M.Ayar.Cikarma; float g = BizimGuc(b), d = DusmanGucu(b); if (M.Durum != MacDurumu.Savas) return cik ? "Hücum sınıfı ve tanklar çıkarmada en güçlüsüdür." : "Tanksavar ve tank zırhlı kolu, makineli piyadeyi durdurur.";
-            if (b.Itiyor) return b.Itme == ItmeAsamasi.KarsiKiyi ? "Karşı kıyıya geçiliyor. Gücün düşmanın altına inerse birliklerin yarısı kaybedilir." : "Düşman deposuna ilerleniyor!";
+            if (b.Itiyor) return b.Itme == ItmeAsamasi.KarsiKiyi ? "Karşı kıyıya geçiliyor. Gücün düşmanın altına inerse taarruz sürer ama birlikler birer birer erir." : "Düşman deposuna ilerleniyor!";
             if (M.Hava == HavaDurumu.Sis && !cik) return "Sis var, düşmanın gücü görünmüyor."; if (!cik && M.Evre == SaldiriEvresi.Ara) return "Düşman yeni saldırıya hazırlanıyor. Üret, taşı, güçlendir.";
+            if (cik && b.InisSaat > 0f && b.Kuvvet > 0) return "Birlikler gemilerden iniyor ve mevzisine yürüyor."; if ((cik ? b.DusmanSiperHasari : b.SiperHasari) > 0.35f) return cik ? "Düşmanın siperi yıkıldı. Şimdi saldırmanın tam zamanı." : "Siperlerin yıkıldı, onarılana kadar daha az korur.";
             if (b.DusmanKuvvet <= 0) return "Burada düşman yok. Birlikleri başka cepheye taşıyabilirsin."; if (cik && b.Kuvvet == 0) return "Burada birliğin yok.";
             if (g >= d) return cik ? "Güçlüsün: savunma eriyor." : "Tutuyorsun: düşman eriyor."; if (b.Carpan < 1f) return "Cephane az geliyor! Trenden bu cepheye vagon ayır ya da ikmal kamyonu ver.";
             return b.DusmanTank > 0 && b.Askerler[3] + b.TankSayisi == 0 ? $"Düşmanda {b.DusmanTank} tank var: tanksavar ya da tank gönder." : "Zayıfsın: başka cepheden birlik taşı ya da tank gönder.";

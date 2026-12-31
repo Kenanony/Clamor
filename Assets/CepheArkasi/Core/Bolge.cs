@@ -25,7 +25,7 @@ namespace CepheArkasi.Core
         public int DusmanBirlik;
         public int DusmanTank;
         public int DusmanKuvvet => DusmanBirlik + DusmanTank;
-        internal float DusmanKayipSayaci, TankAviSayaci;
+        internal float DusmanKayipSayaci, TankAviSayaci, ItmeKayip;
 
         /// <summary>İtme emri verildiyse gidilen aşama; verilmediyse KendiHatti.</summary>
         public ItmeAsamasi Itme = ItmeAsamasi.KendiHatti;
@@ -38,6 +38,11 @@ namespace CepheArkasi.Core
         public float SersemSaat;
         /// <summary>Çıkarmada savunanın bizi gördüğü süre; yeterince uzayınca takviye yollar.</summary>
         public float GorulenSaat; public bool FarkEdildi;
+
+        /// <summary>Siperlerin yıkılan payı, 0-1: bizimki ve düşmanınki. Yıkılan siper korumaz.</summary>
+        public float SiperHasari, DusmanSiperHasari;
+        /// <summary>0'dan büyükse gemiden inen birlik yolda; bu bölgede savaş başlamadı.</summary>
+        public float InisSaat;
 
         public float GelenYuk;
         public float Carpan = 1f;
@@ -64,14 +69,14 @@ namespace CepheArkasi.Core
             {
                 if (Askerler[i] == 0) continue;
                 var b = Core.Askerler.Bilgi(Millet, (Sinif)i);
-                g += Askerler[i] * ((taarruz ? b.Taarruz : b.Savunma + (Siper > 0 ? b.SiperEk : 0f)) + (ZirhliDusman ? b.Zirh : 0f));
+                g += Askerler[i] * ((taarruz ? b.Taarruz : b.Savunma + (Siper > 0 ? b.SiperEk * (1f - SiperHasari) : 0f)) + (ZirhliDusman ? b.Zirh : 0f));
             }
             for (int i = 0; i < 2; i++) { var t = Core.Tanklar.Bilgi(Millet, (TankTuru)i); g += Tanklar[i] * ((taarruz ? t.Taarruz : t.Savunma) + (ZirhliDusman ? Core.Tanklar.ZirhaEk : 0f)); }
             return g;
         }
 
         /// <summary>Siper yerinden kalkmadığı için itme sırasında sayılmaz.</summary>
-        public float Guc => (AskerGucu(Itiyor || Cikarma) + (Itiyor ? 0 : Siper)) * Carpan * (MevziSaat > 0f ? 0.7f : 1f);
+        public float Guc => (AskerGucu(Itiyor || Cikarma) + (Itiyor ? 0f : Siper * (1f - SiperHasari))) * Carpan * (MevziSaat > 0f ? 0.7f : 1f);
 
         /// <summary>Kayıp en kalabalık sınıftan verilir; eşitlikte tüfekliden.</summary>
         internal void Eksilt()

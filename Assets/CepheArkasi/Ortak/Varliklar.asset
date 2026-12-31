@@ -158,6 +158,8 @@ MonoBehaviour:
   cikarmaTeknesi: {fileID: 983183836204867820, guid: 9ae94a1a3d38f404ab4f952da330ddb0, type: 3}
   rampa: {fileID: 901110077478269788, guid: c0aa9e2e76d0dc7419993203e706461e, type: 3}
   mavna: {fileID: 3608845510920661274, guid: da6fe4e06b532b64386235fe1ec30ee5, type: 3}
+  tankGemisi: {fileID: 8948635289573378835, guid: f9a34b67803be3740ae549eba7f922d8, type: 3}
+  tankRampasi: {fileID: 6828751846485720384, guid: 3e1be1c3fe420744ba93b4d8fd93af12, type: 3}
   ucaksavar: {fileID: 8608125697549739789, guid: 08cb043986c289742b4fbce97464eedf, type: 3}
   top: {fileID: 5830243235463213351, guid: 9710c33c7823b4f4aa38bacc2e604957, type: 3}
   top25: {fileID: 6042309497148294549, guid: 50bdcb7756326e14d93e1d2bcde8b87c, type: 3}
@@ -179,6 +181,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: ef83e766d592bf949b883531f37b5ae8, type: 3}
   - {fileID: 8300000, guid: 1b5d055a76fa2d44cb18314b03e88c86, type: 3}
   - {fileID: 8300000, guid: f03955381c45f1c4f99d50aaf15225a0, type: 3}
+  - {fileID: 8300000, guid: 0ed10cd1e7842574588a68a672ca35af, type: 3}
+  - {fileID: 8300000, guid: 72990c2ab1d1083419e394d01163171b, type: 3}
   - {fileID: 8300000, guid: 2f773876500a42444b9bd8aa0db06ee1, type: 3}
   - {fileID: 8300000, guid: 07da03780782c884ab2c5aee7dc2ae47, type: 3}
   - {fileID: 8300000, guid: ea004c0d6ec87ad48a3013b2ac88bb70, type: 3}

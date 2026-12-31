@@ -117,9 +117,20 @@ namespace CepheArkasi.Testler
             var m = Kur(); float pay = 0f; m.AsfaltPayi = (a, b) => pay; var y = new YolKesimi { Uzunluk = 100f }; m.Yollar.Add(y); float once = m.TasimaSaati(0, 2, 1f), yuk = m.KamyonVerimi(0), c = m.Celik; Assert.IsTrue(m.AsfaltDose(y)); Assert.Less(m.Celik, c); Assert.IsFalse(m.AsfaltDose(y)); pay = 1f; Assert.Less(m.TasimaSaati(0, 2, 1f), once * 0.6f); Assert.Greater(m.KamyonVerimi(0), yuk);
         }
 
+        [Test] public void Cikarma_birlik_kaldikca_surer()
+        {
+            var m = new Mac(Ayar.Bolum(2, Zorluk.Normal), 5, new[] { 1, 1, 1, 1, 1 }); m.Ayar.HasarKatsayisi = 0f; m.Ayar.CikarmaKayipSaat = 9999f; m.BirlikEkle(0); m.SavasiBaslat(); Ilerlet(m, 60f); Assert.AreEqual(MacDurumu.Savas, m.Durum);
+            m.Ayar.CikarmaKayipSaat = 0.1f; m.YedekTank[0] = m.YedekTank[1] = 0; m.Bolgeler[0].DusmanBirlik = 40; Ilerlet(m, 30f); Assert.AreEqual(MacDurumu.Kaybedildi, m.Durum);
+        }
+
+        [Test] public void Bomba_dusman_siperini_yikar()
+        {
+            var m = new Mac(Ayar.Bolum(2, Zorluk.Normal), 5, new[] { 5, 0, 0, 0, 0 }); m.Ayar.BombaciKayip = 0; m.Bombacilar.Add(new Bombaci()); m.BirlikEkle(1); m.SavasiBaslat(); Assert.IsTrue(m.BombaAt(0)); Ilerlet(m, m.Ayar.BombaUcusSaat + 0.1f); float h = m.Bolgeler[0].DusmanSiperHasari; Assert.Greater(h, 0.4f); Ilerlet(m, 1f); Assert.Less(m.Bolgeler[0].DusmanSiperHasari, h);
+        }
+
         [Test] public void Butun_bolumler_sonuca_ulasir([Values(0, 1, 2, 3)] int b)
         {
-            var m = Kur(b); for (int i = 0; i < m.Bolgeler.Length; i++) m.BirlikEkle(i); m.VardiyaAc(); m.SavasiBaslat();
+            var m = Kur(b); m.YedekTank[0] = m.YedekTank[1] = 0; for (int i = 0; i < m.Bolgeler.Length; i++) m.BirlikEkle(i); m.VardiyaAc(); m.SavasiBaslat();
             for (int t = 0; t < 60 && m.Durum != MacDurumu.Kazanildi && m.Durum != MacDurumu.Kaybedildi; t++) { if (m.Durum == MacDurumu.IkinciHatPlanlama) { for (int i = 0; i < 9; i++) m.BirlikEkle(i % m.Bolgeler.Length); m.SavasiBaslat(); } Ilerlet(m, 1f); }
             Assert.IsTrue(m.Durum == MacDurumu.Kazanildi || m.Durum == MacDurumu.Kaybedildi, m.Durum.ToString());
         }

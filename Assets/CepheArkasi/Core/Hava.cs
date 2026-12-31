@@ -346,6 +346,7 @@ namespace CepheArkasi.Core
             else if (d.Hedef - Hedef.Cephe < Bolgeler.Length)
             {
                 var b = Bolgeler[d.Hedef - Hedef.Cephe];
+                b.SiperHasari = Math.Min(1f, b.SiperHasari + Ayar.SiperYikim * hasar);
                 if (Ayar.Cikarma) { if (hasar >= 1f && b.Kuvvet > 0) b.Eksilt(); Bildir(b.Ad + " bombalandı"); }
                 else { b.Dayaniklilik -= 20f * hasar * (b.Mevzi == Mevzi.Geri ? 0.5f : 1f); Bildir(b.Ad + " bombalandı"); if (b.Dayaniklilik <= 0f) { b.Dayaniklilik = 0f; BolgeDustu(b); } }
             }

@@ -21,7 +21,6 @@ namespace CepheArkasi.Core
         public float IlkSaldiriSaat = 10f;
         public float AraSaat = 4f;
         public float IkinciSaldiriSaat = 6f;
-        public float CikarmaSuresi = 13f;
 
         // Bütçeler
         public int AskerPuani = 10;
@@ -103,6 +102,14 @@ namespace CepheArkasi.Core
         public float KarsiKiyiYuk = 1.5f;
         public float DusmanDeposuYuk = 2f;
         public float CikarmaKayipSaat = 1.5f;
+        /// <summary>Çıkarmada savunana bu kadar saatte bir geriden taze birlik gelir; 0 ise gelmez.</summary>
+        public float SavunanTakviye = 5f;
+        /// <summary>Gemiden inen birliğin mevzisine yürüyüp savaşa girmesi.</summary>
+        public float InisSaat = 1f;
+        /// <summary>Üstün düşmana karşı süren taarruzun bir birlik kaybetme süresi.</summary>
+        public float ItmeKayipSaat = 0.8f;
+        /// <summary>Bir bombanın siperi yıkma payı ve yıkılan siperin saatlik onarımı.</summary>
+        public float SiperYikim = 0.5f, SiperOnarim = 0.08f;
 
         // Düşman
         public int AnaSaldiri = 6;
@@ -181,7 +188,7 @@ namespace CepheArkasi.Core
                     a.IstasyonMenzil = 330f;   // yük iskeleden gemiyle devam eder
                     a.Bolgeler = new[] { "Eltigen", "Kamış-Burun", "Kerç Limanı", "Opasnoye", "Yenikale" };
                     a.IkinciHat = new[] { "Kamış-Burun sırtı", "Mitridat", "Acımuşkay" };
-                    a.AnaSaldiri = 7; a.IkinciKol = 5; a.Sasirtma = 3; a.YanTank = 2; a.CikarmaSuresi = 12f;
+                    a.AnaSaldiri = 7; a.IkinciKol = 5; a.Sasirtma = 3; a.YanTank = 2;
                     break;
                 default:
                     a.Millet = Millet.Almanya;
@@ -219,9 +226,9 @@ namespace CepheArkasi.Core
             if (Zorluk == Zorluk.Kolay) { 
                 AskerPuani += 4; IkmalPuani += 4; HavaPuani += 2; AnaSaldiri -= 2; IkinciSaldiri -= 2; IkinciKol--; AnaTank = 1; YanTank = 0; DusmanTankGucu = 1f; YanlisRapor = false;
                 BaslangicCelik += 25f; BaslangicKereste += 23f; BaslangicTank += 1; TabanUretim = 2.2f; NakliyeKamyonu = 5; DepoMalzeme = 1f; EnAzCarpan = 0.75f;
-                HasarKatsayisi = 4.5f; IlkSaldiriDalga = 2; IkinciSaldiriDalga = 1; DusmanUcakSiniri = 5; CikarmaSuresi = 20f; CikarmaKayipSaat = 3f; DurdurmaSaniye = 900f; ToplamBirlikSiniri = 99; BombaciKayip = 0.05; FarkEtmeSaat = 0.9f; SavunmaKaydirma = 1.4f; SavunmaYol = 0.7f; SavunmaYigilma = 0;
+                HasarKatsayisi = 4.5f; IlkSaldiriDalga = 2; IkinciSaldiriDalga = 1; DusmanUcakSiniri = 5; CikarmaKayipSaat = 3f; DurdurmaSaniye = 900f; ToplamBirlikSiniri = 99; BombaciKayip = 0.05; SavunanTakviye = 0f; FarkEtmeSaat = 0.9f; SavunmaKaydirma = 1.4f; SavunmaYol = 0.7f; SavunmaYigilma = 0;
             }
-            else if (Zorluk == Zorluk.Zor) { AnaTank = 3; DusmanTankGucu = 1.35f; TabanUretim = 0.8f; IkmalPuani--; AnaSaldiri++; IkinciSaldiri += 2; DusmanUcakSiniri = 10; CikarmaSuresi = 10f; FarkEtmeSaat = 0.2f; SavunmaKaydirma = 0.4f; SavunmaYol = 0.3f; SavunmaYigilma = 2; }
+            else if (Zorluk == Zorluk.Zor) { SavunanTakviye = 2.5f; AnaTank = 3; DusmanTankGucu = 1.35f; TabanUretim = 0.8f; IkmalPuani--; AnaSaldiri++; IkinciSaldiri += 2; DusmanUcakSiniri = 10; FarkEtmeSaat = 0.2f; SavunmaKaydirma = 0.4f; SavunmaYol = 0.3f; SavunmaYigilma = 2; }
         }
     }
 }

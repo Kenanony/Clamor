@@ -23,7 +23,8 @@ namespace CepheArkasi.Oyun
             agac = agaclar; ot = otlar; yollar = yol ?? new HaritaYolu[0];
             foreach (Transform grup in a.transform.parent)
             {
-                if (grup == a.transform || grup.name == "Su" || grup.name == "Kopruler" || grup.name == "Ufuk" || grup.name == "gemi") continue;
+                if (grup.name == "Kopruler") { Tablalar(grup); continue; }
+                if (grup == a.transform || grup.name == "Su" || grup.name == "Ufuk" || grup.name == "gemi" || grup.name == "lst" || grup.name == "zirhli" || grup.name == "bka" || grup.name.StartsWith("muhrip")) continue;
                 bool bina = Var(Bina, grup.name), duz = Var(Duz, grup.name), kati = bina && !duz && !Var(Yumusak, grup.name);
                 foreach (Transform t in grup)
                 {
@@ -34,6 +35,24 @@ namespace CepheArkasi.Oyun
             }
             for (int i = 0; i < yolUzak.Length; i++) yolUzak[i] = 99f;
             foreach (var y in yollar) for (int i = 1; i < y.nokta.Length; i++) { Vector3 p = y.nokta[i - 1].V, q = y.nokta[i].V; float d = Vector3.Distance(p, q); for (float s = 0f; s < d; s += 1.5f) { Vector3 n = Vector3.Lerp(p, q, s / d); Yakinlar(n, 14f, (k, u) => yolUzak[k] = Mathf.Min(yolUzak[k], u - y.gen / 2f)); } }
+        }
+
+        /// <summary>Köprü, rıhtım ve iskelelerin üstünde yürünür; tabla yüksekliği (cm) parça adındadır.</summary>
+        void Tablalar(Transform kok)
+        {
+            foreach (var r in kok.GetComponentsInChildren<MeshRenderer>())
+            {
+                int i = r.name.LastIndexOf("_D"); if (i < 0 || r.name.StartsWith("Yikik") || !float.TryParse(r.name.Substring(i + 2), out float cm)) continue; if (!Olc(r.transform, out var k)) continue; k.ust = cm / 100f;
+                // Korkuluk ve usturmaça payı düşülür.
+                float py = r.name.StartsWith("Kopru") ? 0.4f : 0.7f; if (k.x1 - k.x0 > k.z1 - k.z0) { k.z0 += py; k.z1 -= py; } else { k.x0 += py; k.x1 -= py; } tablalar.Add(k); if (r.GetComponent<Collider>() == null) r.gameObject.AddComponent<MeshCollider>();
+            }
+        }
+
+        /// <summary>Patlamanın içindeki kum torbası, tel, sandık ve ağaçlar parçalanır.</summary>
+        public int Yik(Vector3 p, float r)
+        {
+            int n = 0; var q = new Vector2(p.x, p.z); foreach (var k in kucukler) if (k.g.activeSelf && (k.yer - q).sqrMagnitude < (r + 0.6f) * (r + 0.6f)) { k.g.SetActive(false); n++; }
+            var l = new List<Vector3> { p }; agac.Temizle(l, r); ot.Temizle(l, r * 1.6f); return n;
         }
 
         /// <summary>Pist gibi sonradan açılan şerit: üstüne bina kurulamaz.</summary>
@@ -111,7 +130,7 @@ namespace CepheArkasi.Oyun
 
         public float Ust(float x, float z, float zemin)
         {
-            foreach (var c in tablalar) { if (Mathf.Abs(x - c.yer.x) + Mathf.Abs(z - c.yer.z) > 60f) continue; if (c.ust > zemin && c.ust < zemin + 9f && Icinde(c, x, z, 0f)) zemin = c.ust; }
+            foreach (var c in tablalar) { if (Mathf.Abs(x - c.yer.x) + Mathf.Abs(z - c.yer.z) > 90f) continue; if (c.ust > zemin && c.ust < zemin + 9f && Icinde(c, x, z, 0f)) zemin = c.ust; }
             return zemin;
         }
 

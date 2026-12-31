@@ -6,7 +6,7 @@ namespace CepheArkasi.Oyun
     /// <summary>Parçacıklar: kare kare akan duman ve alev, kıvılcım, savrulan moloz, su sütunu, namlu ışığı, toz ve yer sisi.</summary>
     public sealed class Efektler : MonoBehaviour
     {
-        ParticleSystem ates, parlama, duman, toprak, iz, buhar, kivilcim, moloz, su, sis, polen;
+        ParticleSystem sprey, ates, parlama, duman, toprak, iz, buhar, kivilcim, moloz, su, sis, polen;
         OyunYoneticisi o; GrafikYoneticisi gr;
         readonly List<(Vector3 yer, float son)> yanginlar = new List<(Vector3, float)>();
         readonly List<(Light l, float son, float guc)> isiklar = new List<(Light, float, float)>(); int isikSira;
@@ -17,6 +17,7 @@ namespace CepheArkasi.Oyun
             o = GetComponent<OyunYoneticisi>(); gr = GetComponent<GrafikYoneticisi>(); var v = o.varliklar;
             ates = Kur("Alev", v.ates, 500, -0.02f, true, true); parlama = Kur("Parlama", v.parlama, 300, 0f, false, false); duman = Kur("Duman", v.duman, 1400, -0.02f, true, true); toprak = Kur("Toprak", v.duman, 700, 1.1f, false, true); buhar = Kur("Buhar", v.duman, 700, -0.03f, true, true);
             iz = Kur("İz", v.parlama, 260, 0f, false, false); Uzat(iz, 0.035f); kivilcim = Kur("Kıvılcım", v.parlama, 900, 1.3f, false, false); Uzat(kivilcim, 0.05f); su = Kur("Su", v.duman, 500, 1.4f, false, true);
+            sprey = Kur("Su serpintisi", v.sade, 1200, 0.9f, false, false);
             sis = Kur("Yer sisi", v.duman, 90, 0f, true, true); polen = Kur("Uçuşan toz", v.sade, 160, 0f, false, false);
             moloz = Kur("Moloz", v.molozMal, 500, 1.6f, false, false); var r = moloz.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = v.moloz; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.alignment = ParticleSystemRenderSpace.World;
             var mm = moloz.main; mm.startRotation3D = true; var c = moloz.colorOverLifetime; c.enabled = false; var ro = moloz.rotationOverLifetime; ro.enabled = true; ro.separateAxes = true; ro.x = new ParticleSystem.MinMaxCurve(-7f, 7f); ro.y = new ParticleSystem.MinMaxCurve(-7f, 7f); ro.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
@@ -47,13 +48,14 @@ namespace CepheArkasi.Oyun
 
         void Isik(Vector3 p, float guc) { var q = isiklar[isikSira]; q.l.transform.position = p; q.l.range = 22f + guc * 0.35f; q.l.enabled = true; isiklar[isikSira] = (q.l, Time.time + 0.32f, guc); isikSira = (isikSira + 1) % isiklar.Count; }
 
-        public void Patlama(Vector3 p, float g)
+        public void Patlama(Vector3 p, float g, bool cukur = true)
         {
+            if (cukur && (g > 0.8f || Random.value < 0.3f) && Mathf.Abs(p.y - o.Yukseklik(p.x, p.z)) < 2.5f) o.Cukur(p, g);
             bool suda = o.Yukseklik(p.x, p.z) < 0.2f; Isik(p + Vector3.up * 3f * g, 260f * g);
             if (suda)
             {
-                p.y = 0f; for (int i = 0; i < 26; i++) At(su, p + new Vector3(R(-1f, 1f), 0f, R(-1f, 1f)) * g, new Vector3(R(-3f, 3f), R(12f, 34f), R(-3f, 3f)) * Mathf.Sqrt(g), R(2f, 4.6f) * g, R(1.2f, 2.4f), new Color(0.86f, 0.91f, 0.94f, 0.85f));
-                for (int i = 0; i < 14; i++) { float a = i * 0.45f; At(buhar, p + new Vector3(Mathf.Cos(a), 0.2f, Mathf.Sin(a)) * 3f * g, new Vector3(Mathf.Cos(a), 0.15f, Mathf.Sin(a)) * 7f, 4f * g, 1.8f, new Color(0.88f, 0.92f, 0.95f, 0.5f)); }
+                p.y = 0f; for (int i = 0; i < 90; i++) { float u = Random.value; At(sprey, p + new Vector3(R(-0.9f, 0.9f), 0f, R(-0.9f, 0.9f)) * g, new Vector3(R(-2.6f, 2.6f) * (1.3f - u), Mathf.Lerp(4f, 25f, u), R(-2.6f, 2.6f) * (1.3f - u)) * Mathf.Sqrt(g), R(0.8f, 2.6f) * g, R(1f, 2.5f), new Color(0.90f, 0.94f, 0.96f, R(0.18f, 0.5f))); } for (int i = 0; i < 6; i++) At(su, p + new Vector3(R(-1f, 1f), 0f, R(-1f, 1f)) * g, new Vector3(R(-3f, 3f), R(12f, 34f), R(-3f, 3f)) * Mathf.Sqrt(g), R(2f, 4.6f) * g, R(1.2f, 2.4f), new Color(0.86f, 0.91f, 0.94f, 0.85f));
+                for (int i = 0; i < 44; i++) { float a = i * 0.143f + R(-0.1f, 0.1f); At(sprey, p + new Vector3(Mathf.Cos(a), 0.2f, Mathf.Sin(a)) * 2f * g, new Vector3(Mathf.Cos(a), R(0.15f, 0.5f), Mathf.Sin(a)) * R(4f, 9f), R(1f, 2.4f) * g, R(0.7f, 1.4f), new Color(0.90f, 0.94f, 0.96f, 0.3f)); }
                 At(parlama, p + Vector3.up, Vector3.zero, 9f * g, 0.09f, new Color(1f, 0.8f, 0.5f, 1f)); return;
             }
             At(parlama, p + Vector3.up * 2f * g, Vector3.zero, 17f * g, 0.10f, new Color(1f, 0.82f, 0.52f, 1f));
@@ -80,6 +82,37 @@ namespace CepheArkasi.Oyun
         public void DumanIzi(Vector3 p, bool alev) { At(duman, p, Random.insideUnitSphere, R(3f, 5.5f), R(2.2f, 3.6f), new Color(0.07f, 0.07f, 0.07f, 0.85f)); if (alev) At(ates, p, Random.insideUnitSphere, R(1.6f, 3f), 0.35f, new Color(1f, 0.6f, 0.28f, 1f)); }
 
         public void Sicrat(Vector3 p) { for (int i = 0; i < 3; i++) At(su, p + new Vector3(R(-0.5f, 0.5f), 0f, R(-0.5f, 0.5f)), new Vector3(R(-1f, 1f), R(2f, 4.5f), R(-1f, 1f)), R(0.5f, 1.1f), R(0.35f, 0.6f), new Color(0.86f, 0.91f, 0.94f, 0.6f)); }
+
+        /// <summary>Patlayan kum torbası: toprak ve kumaş parçaları.</summary>
+        public void Savur(Vector3 p) { for (int i = 0; i < 4; i++) At(toprak, p + Vector3.up * 0.4f, new Vector3(R(-5f, 5f), R(5f, 12f), R(-5f, 5f)), R(0.8f, 1.7f), R(0.7f, 1.3f), new Color(0.62f, 0.53f, 0.38f, 0.9f)); for (int i = 0; i < 3; i++) { var e = new ParticleSystem.EmitParams { position = p + Vector3.up * 0.5f, velocity = new Vector3(R(-6f, 6f), R(5f, 13f), R(-6f, 6f)), startSize = R(0.3f, 0.6f), startLifetime = R(1f, 2f), startColor = new Color(0.60f, 0.52f, 0.38f), rotation3D = Random.insideUnitSphere * 180f }; moloz.Emit(e, 1); } }
+        public void InsaatTozu(Vector3 p) => At(buhar, p, new Vector3(R(-0.6f, 0.6f), R(0.2f, 0.9f), R(-0.6f, 0.6f)), R(1.6f, 3.4f), R(1f, 1.9f), new Color(0.68f, 0.60f, 0.48f, 0.42f));
+        /// <summary>Kaynak kıvılcımı.</summary>
+        public void Kaynak(Vector3 p) { At(parlama, p, Vector3.zero, R(0.7f, 1.3f), 0.07f, new Color(0.75f, 0.88f, 1f, 1f)); for (int i = 0; i < 7; i++) At(kivilcim, p, new Vector3(R(-2.5f, 2.5f), R(0.5f, 3.5f), R(-2.5f, 2.5f)), R(0.05f, 0.09f), R(0.25f, 0.6f), new Color(1f, 0.82f, 0.5f, 1f)); }
+
+        // ---------------- Gemi topları ve deniz ----------------
+
+        /// <summary>Gemi topunun namlu alevi: ileri uzanan ateş topu, kahverengi barut dumanı, suyu döven basınç.</summary>
+        public void GemiAtesi(Vector3 n, Vector3 y, float g)
+        {
+            Isik(n + y * 4f * g + Vector3.up * 2f, 300f * g); At(parlama, n + y * 1.2f * g, Vector3.zero, 5.5f * g, 0.08f, new Color(1f, 0.80f, 0.48f, 0.75f)); At(parlama, n + y * 4f * g, y * 16f, 3.6f * g, 0.12f, new Color(1f, 0.55f, 0.22f, 0.6f));
+            // Alev dili namludan ileri uzanır, ucunda topaklanıp kızıla döner.
+            for (int i = 0; i < 22; i++) { float u = i / 21f; At(ates, n + y * (u * 8.5f * g) + Random.insideUnitSphere * (0.25f + u * 1.5f) * g, y * R(12f, 26f) * g * (1f - u * 0.45f) + Random.insideUnitSphere * (1f + 3f * u) * g, R(1.2f, 2.2f) * g * (0.55f + 1.5f * u), R(0.20f, 0.34f) + u * R(0.1f, 0.35f), Color.Lerp(new Color(1f, 0.80f, 0.50f, 0.85f), new Color(1f, 0.46f, 0.18f, 0.9f), u)); }
+            for (int i = 0; i < 18; i++) { float u = i / 17f; At(duman, n + y * (2f + u * 12f) * g + Random.insideUnitSphere * 1.3f * g, y * R(4f, 9f) * (1f - u * 0.5f) + Vector3.up * R(0.5f, 1.8f) + Random.insideUnitSphere * 1.2f, R(9f, 15f) * g * (0.7f + 0.5f * u), R(3.5f, 6.5f), new Color(0.47f, 0.41f, 0.34f, 0.46f)); }
+            for (int i = 0; i < 12; i++) At(kivilcim, n + y * g, y * R(18f, 46f) + Random.insideUnitSphere * 7f, R(0.12f, 0.26f), R(0.3f, 0.8f), new Color(1f, 0.66f, 0.28f, 1f));
+            // Basınç dalgası namlunun altındaki suyu beyazlatır.
+            Vector3 d = new Vector3(y.x, 0f, y.z).normalized, s = new Vector3(d.z, 0f, -d.x), k = new Vector3(n.x, 0.3f, n.z) + d * 7f * g; if (o.Yukseklik(k.x, k.z) < 0f) for (int i = 0; i < 20; i++) { float a = R(-1f, 1f); Vector3 q = k + s * (a * 7f * g) + d * R(-4f, 9f) * g; for (int j = 0; j < 4; j++) At(sprey, q + new Vector3(R(-2f, 2f), 0f, R(-2f, 2f)) * g, (d * R(3f, 8f) + s * a * 6f + Vector3.up * R(1f, 4.5f)) * Mathf.Sqrt(g), R(0.7f, 2.4f) * g, R(0.6f, 1.3f), new Color(0.92f, 0.95f, 0.97f, R(0.12f, 0.34f))); }
+        }
+        /// <summary>Uçan merminin parlayan izi.</summary>
+        public void Mermi(Vector3 a, Vector3 b, float g) { Vector3 d = b - a; float l = d.magnitude; if (l < 0.01f) return; At(iz, b, d / l * 60f, 0.34f * g + 0.12f, 0.05f, new Color(1f, 0.55f, 0.22f, 1f)); if (Random.value < 0.35f) At(buhar, b, Vector3.zero, 1.2f * g, 0.7f, new Color(0.75f, 0.75f, 0.74f, 0.22f)); }
+        public void GemiBacasi(Vector3 p, float g) { if (Random.value < 5f * Time.deltaTime) At(duman, p, new Vector3(R(0.6f, 1.6f), R(2.2f, 3.6f), R(-0.3f, 0.6f)), R(3.5f, 6f) * Mathf.Sqrt(g), R(4f, 7f), new Color(0.24f, 0.24f, 0.25f, 0.40f)); }
+
+        static Material izMal;
+        public static TrailRenderer DumenSuyu(Transform t, float en, float geri)
+        {
+            var o = Object.FindFirstObjectByType<OyunYoneticisi>(); if (o == null) return null; if (izMal == null) izMal = o.varliklar.sade;
+            var g = new GameObject("Dümen suyu"); g.transform.SetParent(t, false); g.transform.localPosition = new Vector3(geri, 0.2f, 0f); var r = g.AddComponent<TrailRenderer>(); r.sharedMaterial = izMal; r.alignment = LineAlignment.TransformZ; r.time = 7f; r.minVertexDistance = 1.2f; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.sortingOrder = 1;
+            r.widthCurve = new AnimationCurve(new Keyframe(0f, en * 0.55f), new Keyframe(0.25f, en), new Keyframe(1f, en * 2.3f)); var c = new Gradient(); c.SetKeys(new[] { new GradientColorKey(new Color(0.93f, 0.97f, 1f), 0f), new GradientColorKey(new Color(0.80f, 0.88f, 0.92f), 1f) }, new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0.32f, 0.3f), new GradientAlphaKey(0f, 1f) }); r.colorGradient = c; return r;
+        }
 
         public void Atis(Vector3 a, Vector3 b)
         {

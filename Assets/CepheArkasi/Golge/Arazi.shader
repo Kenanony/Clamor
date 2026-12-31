@@ -17,7 +17,7 @@ Shader "CepheArkasi/Arazi"
     HLSLINCLUDE
     #pragma target 4.6
     #include "Ortak.hlsl"
-    TEXTURE2D(_DuzMaske); SAMPLER(sampler_DuzMaske);
+    TEXTURE2D(_DuzMaske); SAMPLER(sampler_DuzMaske); TEXTURE2D(_CukurMaske); SAMPLER(sampler_CukurMaske);
     TEXTURE2D(_Renk); SAMPLER(sampler_Renk); TEXTURE2D(_Ayrinti); SAMPLER(sampler_Ayrinti); TEXTURE2D(_AO);
     TEXTURE2D(_Cim); SAMPLER(sampler_Cim); TEXTURE2D(_Toprak); TEXTURE2D(_Kum); TEXTURE2D(_Kaya);
     CBUFFER_START(UnityPerMaterial)
@@ -94,6 +94,8 @@ Shader "CepheArkasi/Arazi"
             half4 frag(V i) : SV_Target
             {
                 float2 uv = HaritaUV(i.w); half3 c = SAMPLE_TEXTURE2D(_Renk, sampler_Renk, uv).rgb; float4 a = SAMPLE_TEXTURE2D(_Ayrinti, sampler_Ayrinti, uv); half ao = SAMPLE_TEXTURE2D(_AO, sampler_Ayrinti, uv).r;
+                // Bomba çukuru: taze toprak ve is, çimin yerini alır.
+                float2 ck = SAMPLE_TEXTURE2D(_CukurMaske, sampler_CukurMaske, uv).rg; ck = saturate(ck * (0.75 + 0.5 * SAMPLE_TEXTURE2D(_Toprak, sampler_Cim, i.w.xz * 0.23).b)); a = lerp(a, float4(1, 0, 0, 1), ck.g); c = lerp(c, half3(0.205, 0.150, 0.100), ck.g * 0.88); c *= 1 - 0.62 * ck.r * ck.r;
                 half lum, yuk; float3 n = Ayrinti(i.w, normalize(i.n), a, lum, yuk);
                 float u = distance(i.w, _WorldSpaceCameraPos), yakin = 1 - smoothstep(300, 900, u);
                 c *= lerp(1, lum, lerp(0.35, 0.95, yakin)); ao *= lerp(1, saturate(0.55 + 0.65 * yuk), yakin * a.a);

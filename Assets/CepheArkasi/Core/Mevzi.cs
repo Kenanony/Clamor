@@ -76,7 +76,7 @@ namespace CepheArkasi.Core
 
         // ---------------- Savunan yapay zeka ----------------
 
-        float savunmaSaati;
+        float savunmaSaati, takviyeSaati;
         int DusmanYolda(int hedef) { int n = 0; foreach (var d in DusmanNakilleri) if (d.Hedef == hedef) n++; return n; }
 
         /// <summary>Çıkarmada bütün kıyı, savunma bölümlerinde karşı taarruza uğrayan yer için: gör, en sakin yerden birlik kaydır.</summary>
@@ -95,6 +95,12 @@ namespace CepheArkasi.Core
                 if (!tehdit) { b.GorulenSaat = 0f; b.FarkEdildi = false; continue; }
                 b.GorulenSaat += dh * (Hava == HavaDurumu.Sis ? 0.5f : 1f);
                 if (!b.FarkEdildi && b.GorulenSaat >= Ayar.FarkEtmeSaat) { b.FarkEdildi = true; savunmaSaati = Math.Min(savunmaSaati, 0f); Bildir(b.Ad + ": düşman seni fark etti, takviye kaydırıyor"); }
+            }
+            // Uzayan çıkarmada savunana geriden taze birlik gelir, en çok sıkışan yere gider.
+            if (Ayar.Cikarma && Ayar.SavunanTakviye > 0f && (takviyeSaati += dh) >= Ayar.SavunanTakviye)
+            {
+                takviyeSaati = 0f; int yer = -1; float a0 = -99f; for (int i = 0; i < Bolgeler.Length; i++) { var b = Bolgeler[i]; if (b.Kuvvet > 0 && b.Guc - EtkinDusman(b) > a0) { a0 = b.Guc - EtkinDusman(b); yer = i; } }
+                if (yer >= 0) { DusmanNakilleri.Add(new DusmanNakli { Kaynak = yer == 0 ? 1 : yer - 1, Hedef = yer, KalanSaat = Ayar.SavunmaYol, ToplamSaat = Ayar.SavunmaYol }); Bildir(Bolgeler[yer].Ad + ": düşmana geriden taze birlik geliyor"); }
             }
             savunmaSaati -= dh; if (savunmaSaati > 0f) return;
             // En çok sıkışan yer: gücümüz savunanı ne kadar aşıyor.

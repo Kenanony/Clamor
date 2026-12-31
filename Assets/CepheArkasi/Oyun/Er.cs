@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CepheArkasi.Oyun
@@ -12,7 +13,7 @@ namespace CepheArkasi.Oyun
 
         public readonly AskerVarligi v; public readonly Transform t; readonly Animation a; readonly Transform silah, bel, boyun, bas;
         public int id, kare, bolge; public float sans; public bool yeni = true, yuruyor, savasta, saldiran, olu, kacan, ates, agir;
-        public float sonu; public Vector3 kacis; public Vector3? ara; public float araY;
+        public float sonu; public Vector3 kacis; public Vector3? ara; public float araY; public bool bin; /* uzun yürüyüşün ara durakları */ public List<Vector3> rota; int ri;
         float yokus; public float Yokus => yokus;
         /// <summary>Yokuşta gövde öne eğilir, baş yukarı bakar. Animasyondan sonra çağrılır.</summary>
         public void Egil()
@@ -32,7 +33,7 @@ namespace CepheArkasi.Oyun
 
         public void Sifirla(int yeniId, float s)
         {
-            id = yeniId; sans = s; yeni = true; yokus = 0f; yuruyor = savasta = saldiran = olu = kacan = ates = agir = false; ara = null; klip = ""; durusSaati = 0f; onceki = 0f; egik = false;
+            id = yeniId; sans = s; yeni = true; yokus = 0f; yuruyor = savasta = saldiran = olu = kacan = ates = agir = false; ara = null; bin = false; rota = null; ri = 0; klip = ""; durusSaati = 0f; onceki = 0f; egik = false;
             a.Stop(); t.gameObject.SetActive(true);
         }
 
@@ -61,8 +62,14 @@ namespace CepheArkasi.Oyun
         /// <summary>Hedefe yürür ya da durup duruşunu alır. y: varılınca basılacak yükseklik.</summary>
         public void Isle(OyunYoneticisi o, Vector3 hedef, Quaternion bak, ErMod mod, float hiz, bool savas, float dt, bool don)
         {
-            Vector3 p = t.position; Vector3 git = ara ?? hedef; Vector3 d = git - p; d.y = 0f; float uz = d.magnitude; ates = false;
-            if (yeni || uz > 130f) { p = hedef; if (mod != ErMod.Siper) p.y = Mathf.Max(o.Basilan(p.x, p.z), -0.95f); t.SetPositionAndRotation(p, bak); yeni = false; yuruyor = false; ara = null; uz = 0f; }
+            Vector3 p = t.position;
+            if (rota != null)
+            {
+                while (ri < rota.Count && new Vector2(rota[ri].x - p.x, rota[ri].z - p.z).sqrMagnitude < 12f) ri++;
+                if (ri >= rota.Count || (new Vector2(hedef.x - p.x, hedef.z - p.z)).sqrMagnitude < 420f) { rota = null; ri = 0; } else { hedef = o.Zemin(rota[ri] + new Vector3(Mathf.Sin(id * 2.1f), 0f, Mathf.Cos(id * 3.7f)) * 1.4f); mod = ErMod.Bekle; yeni = false; }
+            }
+            Vector3 git = ara ?? hedef; Vector3 d = git - p; d.y = 0f; float uz = d.magnitude; ates = false;
+            if (yeni || uz > 130f && rota == null) { p = hedef; if (mod != ErMod.Siper) p.y = Mathf.Max(o.Basilan(p.x, p.z), -0.95f); t.SetPositionAndRotation(p, bak); yeni = false; yuruyor = false; ara = null; uz = 0f; }
             bool su = o.Basilan(p.x, p.z) < 0.1f && o.Basilan(hedef.x, hedef.z) > 0.1f; float esik = yuruyor ? 0.22f : ara != null ? 0.1f : mod == ErMod.Siper ? 0.9f : mod == ErMod.Acik ? su ? 0.4f : 2.5f + sans * 4.5f : 0.8f;
             if (uz > esik)
             {
@@ -106,17 +113,17 @@ namespace CepheArkasi.Oyun
     /// <summary>Paletli ya da tekerlekli araç: önce döner, yalnız önünün baktığı yöne gider. Araziye göre eğilir.</summary>
     public sealed class Arac
     {
-        public Transform t; public int kare, bolge; public bool yeni = true, yolda, bizim; public float Egim => egim; float egim, yatis; System.Collections.Generic.List<Vector3> yol; Vector3 yolHedef; int yi, taraf;
+        public Transform t; public int kare, bolge; public bool yeni = true, yolda, bizim, uzunYol; public float Egim => egim; float egim, yatis; List<Vector3> yol; Vector3 yolHedef; int yi, taraf;
 
         public void Isle(OyunYoneticisi o, Vector3 hedef, Quaternion bak, float hiz, float dt)
         {
             Vector3 p = t.position, d = hedef - p; d.y = 0f; float uz = d.magnitude; float aci = t.eulerAngles.y;
-            if (yeni || uz > 160f) { p = hedef; aci = bak.eulerAngles.y; yeni = false; yolda = false; uz = 0f; egim = yatis = 0f; }
-            if (uz > 7f) yolda = true; else if (uz < 0.7f) yolda = false;
+            if (yeni || uz > (uzunYol ? 900f : 160f)) { p = hedef; aci = bak.eulerAngles.y; yeni = false; yolda = false; uz = 0f; egim = yatis = 0f; }
+            if (uz > 7f) yolda = true; else if (uz < 0.7f) yolda = uzunYol = false;
             if (yolda)
             {
                 // Uzak ya da kapalı yere yol bulur; kısa ve açıksa doğru gider.
-                if (yol == null || (yolHedef - hedef).sqrMagnitude > 64f) { yolHedef = hedef; yi = 1; yol = uz > 45f || !o.Engel.Acik(p, hedef, 2.6f) ? new System.Collections.Generic.List<Vector3>(o.Yollar.Bul(p, hedef)) : new System.Collections.Generic.List<Vector3> { p, hedef }; }
+                if (yol == null || (yolHedef - hedef).sqrMagnitude > 64f) { yolHedef = hedef; yi = 1; yol = uz > 45f || !o.Engel.Acik(p, hedef, 2.6f) ? new List<Vector3>(o.Yollar.Bul(p, hedef)) : new List<Vector3> { p, hedef }; }
                 while (yi < yol.Count - 1 && new Vector2(yol[yi].x - p.x, yol[yi].z - p.z).sqrMagnitude < 30f) yi++;
                 d = yol[Mathf.Min(yi, yol.Count - 1)] - p; d.y = 0f; if (d.sqrMagnitude < 0.01f) d = hedef - p; d.y = 0f; if (o.TrenYolda(p + t.forward * 6f)) hiz = 0f; else d = Bos(o.Engel.Kay(p, d.normalized, 1.5f, 2.4f, ref taraf), d);
                 float ist = Quaternion.LookRotation(d).eulerAngles.y, fark = Mathf.Abs(Mathf.DeltaAngle(aci, ist)); aci = Mathf.MoveTowardsAngle(aci, ist, 60f * dt);
@@ -139,25 +146,36 @@ namespace CepheArkasi.Oyun
     /// <summary>Çıkarma teknesi: kıyıya burnuyla yanaşır, rampayı indirir, askerler tek tek iner; döner ve burnuyla açılır.</summary>
     public sealed class Tekne
     {
-        public Transform t, rampa; public int kare; public int evre; public float saat; public bool indi, sal; float s, aci; bool yeni = true;
+        public Transform t, rampa; public int kare; public int evre; public float saat; public bool indi, sal, tank; public float bekle; float s, aci, yan; bool yeni = true; TrailRenderer iz; public Transform yuk; public Vector3 yer, ileri; public float kiyi, acik;
+        /// <summary>Birlikleri almak için kıyıya geri çağrılır.</summary>
+        public void Cagir() { yeni = false; indi = true; if (evre != 1) { evre = 0; saat = 0f; if (s < kiyi + 12f) s = kiyi + 12f; } else saat = Mathf.Min(saat, 1.3f); }
         public float RampaAcisi { get; private set; }
 
         public void Isle(Vector3 yer, Vector3 ileri, float kiyi, float acik, float faz, float dt)
         {
-            float kara = kiyi + (sal ? 1.5f : 4.5f), gel = Quaternion.LookRotation(-ileri).eulerAngles.y, don = gel + 180f; saat += dt;
+            this.yer = yer; this.ileri = ileri; this.kiyi = kiyi; this.acik = acik;
+            float kara = kiyi + (sal ? 1.5f : tank ? 15.5f : 4.5f), gel = Quaternion.LookRotation(-ileri).eulerAngles.y, don = gel + 180f; saat += dt;
             if (yeni) { yeni = false; s = acik - 6f * faz; evre = 0; aci = gel; saat = 0f; }
             switch (evre)
             {
                 case 0: s = Mathf.MoveTowards(s, kara, Mathf.Lerp(2.2f, 9f, Mathf.Clamp01((s - kara) / 16f)) * dt); aci = Mathf.MoveTowardsAngle(aci, gel, 40f * dt); if (s <= kara + 0.01f) { evre = 1; saat = 0f; } break;
-                case 1: RampaAcisi = Mathf.SmoothStep(0f, 1f, saat / 1.1f) * 108f; if (saat > (indi ? 5f : 5.5f)) { evre = 2; saat = 0f; indi = true; } break;
+                case 1: RampaAcisi = Mathf.SmoothStep(0f, 1f, saat / 1.1f) * 108f; if (saat > (bekle > 0f ? bekle : indi && !tank ? 5f : tank ? 8f : 5.5f)) { evre = 2; saat = 0f; indi = true; } break;
                 case 2: RampaAcisi = (1f - Mathf.SmoothStep(0f, 1f, saat / 1.4f)) * 108f; aci = gel + 180f * Mathf.SmoothStep(0f, 1f, (saat - 1f) / 5f); if (saat > 6f) { evre = 3; saat = 0f; } break;
                 case 3: s = Mathf.MoveTowards(s, acik, 8f * Mathf.Clamp01(saat / 2f) * dt); aci = don; if (s >= acik - 0.01f) { evre = 4; saat = 0f; } break;
                 default: aci = don + 180f * Mathf.SmoothStep(0f, 1f, saat / 6f); if (saat > 9f + faz * 4f) { evre = 0; saat = 0f; aci = gel; } break;
             }
-            Vector3 p = yer + ileri * s; bool karada = evre == 1; p.y = 0.05f + (karada ? 0.12f : 0.08f * Mathf.Sin(Time.time * 1.7f + faz * 6f));
+            // Yer kaydıkça tekne ışınlanmaz, yana süzülür.
+            Vector3 sg = Vector3.Cross(Vector3.up, ileri); float hy = Vector3.Dot(yer, sg); if (saat <= dt && evre == 0 && yan == 0f) yan = hy; yan = Mathf.MoveTowards(yan, hy, 4f * dt); Vector3 p = yer + sg * (yan - hy) + ileri * s; bool karada = evre == 1; p.y = 0.05f + (karada ? 0.12f : 0.08f * Mathf.Sin(Time.time * 1.7f + faz * 6f));
             // Modelin burnu +x yönünde.
             t.SetPositionAndRotation(p, Quaternion.Euler(0f, aci - 90f, 0f) * Quaternion.Euler(1.5f * Mathf.Sin(Time.time * 1.3f + faz * 9f) * (karada ? 0.2f : 1f), 0f, evre == 0 && s - kara > 8f || evre == 3 ? 2.2f : karada ? 1.5f : 0f));
-            if (rampa != null) rampa.SetPositionAndRotation(t.TransformPoint(new Vector3(6.3f, -0.05f, 0f)), t.rotation * Quaternion.Euler(0f, 0f, -RampaAcisi));
+            if (rampa != null) { if (tank) rampa.SetPositionAndRotation(t.TransformPoint(new Vector3(15.3f, 1.75f, 0f)), t.rotation * Quaternion.Euler(0f, 0f, Mathf.Lerp(78f, -19f, RampaAcisi / 108f))); else rampa.SetPositionAndRotation(t.TransformPoint(new Vector3(6.3f, -0.05f, 0f)), t.rotation * Quaternion.Euler(0f, 0f, -RampaAcisi)); }
+            if (yuk != null) yuk.SetPositionAndRotation(t.TransformPoint(new Vector3(5f, 1.95f, 0f)), t.rotation * Quaternion.Euler(0f, 90f, 0f));
+            Iz(evre == 0 && s - kara > 5f || evre == 3);
+        }
+        /// <summary>Teknenin ardında kalan köpüklü dümen suyu.</summary>
+        void Iz(bool var)
+        {
+            if (iz == null) iz = Efektler.DumenSuyu(t, sal ? 0.9f : tank ? 4.2f : 2.2f, sal ? -3f : tank ? -13f : -5f); if (iz == null) return; iz.transform.position = new Vector3(iz.transform.position.x, 0.14f, iz.transform.position.z); iz.transform.rotation = Quaternion.Euler(90f, 0f, 0f); iz.emitting = var && Time.timeScale > 0f;
         }
         public Vector3 On => t.right;
         public Vector3 Yuva(int j) => sal ? new Vector3(1.9f - (j / 2) * 1.7f, 0.12f, j % 2 == 0 ? 0.42f : -0.42f) : new Vector3(4.3f - (j / 2) * 2.1f, 0.08f, j % 2 == 0 ? 0.75f : -0.75f);

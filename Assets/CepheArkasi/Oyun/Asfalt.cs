@@ -48,7 +48,18 @@ namespace CepheArkasi.Oyun
             enIyi.TryGetValue((a + hat, b + hat), out float eski); return pay[(a + hat, b + hat)] = enIyi[(a + hat, b + hat)] = Mathf.Max(eski, t < 1f ? 0f : s / t);
         }
 
-        void Ciz() { foreach (var p in parcalar) if (p.k.Asfalt && p.g == null) p.g = Serit(p, o.varliklar.asfalt); }
+        void Ciz() { foreach (var p in parcalar) if (p.k.Asfalt && p.g == null) { p.g = Serit(p, o.varliklar.asfalt); if (basladi) dosenen.Add((p, Time.time)); } basladi = true; }
+        bool basladi; readonly List<(Parca p, float bas)> dosenen = new List<(Parca, float)>();
+        /// <summary>Yeni asfalt baştan sona serilir; ucunda buhar tüter.</summary>
+        public void Dose()
+        {
+            for (int i = dosenen.Count - 1; i >= 0; i--)
+            {
+                var d = dosenen[i]; if (d.p.g == null) { dosenen.RemoveAt(i); continue; } float u = Mathf.Clamp01((Time.time - d.bas) / Mathf.Clamp(d.p.k.Uzunluk / 16f, 2f, 7f)); var m = d.p.g.GetComponent<MeshFilter>().sharedMesh; int hep = (int)m.GetIndexCount(0); if (!tam.TryGetValue(m, out int t)) tam[m] = t = hep; int n = Mathf.CeilToInt(t / 3 * u) * 3;
+                var s = m.GetSubMesh(0); s.indexCount = n; m.SetSubMesh(0, s, UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds); Vector3 uc = d.p.n[Mathf.Clamp(Mathf.RoundToInt(u * (d.p.n.Count - 1)), 0, d.p.n.Count - 1)]; if (Random.value < 14f * Time.deltaTime) o.Efekt?.InsaatTozu(uc + Vector3.up * 0.4f); if (u < 1f) continue; tam.Remove(m); dosenen.RemoveAt(i);
+            }
+        }
+        readonly Dictionary<Mesh, int> tam = new Dictionary<Mesh, int>();
         /// <summary>Arazi değişince (geçit rampası) üstündeki asfalt yeniden oturtulur.</summary>
         public void Yenile(Vector3 yer, float r) { foreach (var p in parcalar) if (p.g != null) foreach (var n in p.n) if ((n - yer).sqrMagnitude < r * r) { Object.Destroy(p.g); p.g = Serit(p, o.varliklar.asfalt); break; } }
 

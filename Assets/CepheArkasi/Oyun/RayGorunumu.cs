@@ -28,7 +28,7 @@ namespace CepheArkasi.Oyun
         public void Gizle() => g.SetActive(false);
         public void Yok() { Object.Destroy(g); Object.Destroy(ag); Object.Destroy(agUzak); }
         /// <summary>Uzaktan bakınca traversler titreşmesin diye sade ağa geçer.</summary>
-        public void UzakGoster(Vector3 goz) { var m = (Yol[Yol.Count / 2] - goz).sqrMagnitude > 420f * 420f ? agUzak : ag; if (filtre.sharedMesh != m) filtre.sharedMesh = m; }
+        public void UzakGoster(Vector3 goz) { if (sonK > 0 && sonK < Yol.Count) return; var m = (Yol[Yol.Count / 2] - goz).sqrMagnitude > 420f * 420f ? agUzak : ag; if (filtre.sharedMesh != m) filtre.sharedMesh = m; }
         public void Kopuk(bool k) { if (k == kopuk) return; kopuk = k; Ciz(Yol); }
 
         void Yuz(int m, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
@@ -49,6 +49,13 @@ namespace CepheArkasi.Oyun
         }
 
         public void Ciz(List<Vector3> yol) { Yol = yol; Uret(yol, ag, false); if (!hayalet) Uret(yol, agUzak, true); }
+
+        /// <summary>Döşeme animasyonu: rayın yalnız ilk parçası görünür. 1 olunca bütünü çizilir.</summary>
+        public void Kismi(float oran, out Vector3 uc)
+        {
+            int k = Mathf.Clamp(Mathf.CeilToInt(oran * (Yol.Count - 1)) + 1, 2, Yol.Count); uc = Yol[k - 1]; if (k == sonK) return; sonK = k; if (k >= Yol.Count) { Ciz(Yol); return; } Uret(Yol.GetRange(0, k), ag, false); filtre.sharedMesh = ag;
+        }
+        int sonK = -1;
 
         void Uret(List<Vector3> yol, Mesh ag, bool uzak)
         {

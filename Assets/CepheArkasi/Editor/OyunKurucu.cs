@@ -53,13 +53,14 @@ namespace CepheArkasi.EditorAraclari
                 Doku($"{Har}{h}/{h}_renk.jpg", t => { t.maxTextureSize = 4096; t.wrapMode = TextureWrapMode.Mirror; t.anisoLevel = 8; t.textureCompression = TextureImporterCompression.CompressedHQ; EditorUtility.SetDirty(t); });
                 Doku($"{Har}{h}/{h}_ayrinti.png", t => { t.sRGBTexture = false; t.alphaIsTransparency = false; t.maxTextureSize = 2048; t.wrapMode = TextureWrapMode.Clamp; t.textureCompression = TextureImporterCompression.CompressedHQ; EditorUtility.SetDirty(t); });
                 Doku($"{Har}{h}/{h}_ao.png", t => { t.sRGBTexture = false; t.wrapMode = TextureWrapMode.Clamp; EditorUtility.SetDirty(t); });
+                Doku($"{Har}{h}/{h}_su2.png", t => { t.sRGBTexture = false; t.maxTextureSize = 2048; t.wrapMode = TextureWrapMode.Mirror; t.alphaIsTransparency = false; t.textureCompression = TextureImporterCompression.CompressedHQ; EditorUtility.SetDirty(t); });
                 Doku($"{Har}{h}/{h}_su.png", t => { t.maxTextureSize = 4096; t.wrapMode = TextureWrapMode.Mirror; t.alphaIsTransparency = false; t.anisoLevel = 4; EditorUtility.SetDirty(t); });
             }
             foreach (var y in Directory.GetFiles(Par + "Kaplama", "*.png"))
                 if (y.EndsWith("_N.png")) Doku(y.Replace('\\', '/'), t => { t.textureType = TextureImporterType.NormalMap; t.anisoLevel = 4; EditorUtility.SetDirty(t); });
                 else if (y.EndsWith("_M.png")) Doku(y.Replace('\\', '/'), t => { t.sRGBTexture = false; t.alphaIsTransparency = false; t.alphaSource = TextureImporterAlphaSource.FromInput; EditorUtility.SetDirty(t); });
                 else Doku(y.Replace('\\', '/'), t => { t.alphaIsTransparency = true; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = 0.45f; EditorUtility.SetDirty(t); });
-            foreach (var ad in new[] { "ar_cim", "ar_toprak", "ar_kum", "ar_kaya", "su_normal", "duman_kare", "bulut_golge" })
+            foreach (var ad in new[] { "ar_cim", "ar_toprak", "ar_kum", "ar_kaya", "su_normal", "su_kopuk", "duman_kare", "bulut_golge" })
                 Doku(Gra + ad + ".png", t => { t.sRGBTexture = false; t.alphaIsTransparency = false; t.anisoLevel = ad.StartsWith("ar_") ? 6 : 1; t.wrapMode = ad == "duman_kare" ? TextureWrapMode.Clamp : TextureWrapMode.Repeat; t.textureCompression = TextureImporterCompression.CompressedHQ; EditorUtility.SetDirty(t); });
             foreach (var ad in GokAdlari)
                 Doku($"{Gra}gok_{ad}.hdr", t => { t.textureShape = TextureImporterShape.TextureCube; t.maxTextureSize = 1024; t.isReadable = true; var q = new TextureImporterSettings(); t.ReadTextureSettings(q); q.generateCubemap = TextureImporterGenerateCubemap.Cylindrical; q.cubemapConvolution = TextureImporterCubemapConvolution.Specular; q.seamlessCubemap = true; t.SetTextureSettings(q); EditorUtility.SetDirty(t); });
@@ -117,7 +118,7 @@ namespace CepheArkasi.EditorAraclari
             var mi = AssetImporter.GetAtPath(yol) as ModelImporter;
             if (mi == null) { Debug.LogError("Model yok: " + yol); return; }
             mi.importAnimation = false; mi.importCameras = false; mi.importLights = false; mi.animationType = ModelImporterAnimationType.None;
-            mi.bakeAxisConversion = false; mi.isReadable = false; mi.importNormals = ModelImporterNormals.Import; mi.importTangents = ModelImporterTangents.CalculateMikk; mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            mi.bakeAxisConversion = false; mi.isReadable = new[] { "maden", "fabrika", "ambar", "kisla", "tankfab", "ucakfab" }.Contains(Path.GetFileNameWithoutExtension(yol)) || yol.EndsWith("_kopruler.fbx"); mi.importNormals = ModelImporterNormals.Import; mi.importTangents = ModelImporterTangents.CalculateMikk; mi.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             foreach (var m in malzeme) mi.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), m.Key), m.Value);
             mi.SaveAndReimport();
         }
@@ -141,6 +142,11 @@ namespace CepheArkasi.EditorAraclari
                     foreach (var q in R(2)) q.shadowCastingMode = ShadowCastingMode.Off;
                     bool kucuk = ad.StartsWith("cali") || ad == "bozkir";
                     lg.SetLODs(kucuk ? new[] { new LOD(0.10f, R(0)), new LOD(0.035f, R(1)), new LOD(0.006f, R(2)) } : new[] { new LOD(0.16f, R(0)), new LOD(0.055f, R(1)), new LOD(0.004f, R(2)) });
+                }
+                else if (r.Any(q => q.name.EndsWith("_LOD2")))
+                {
+                    // Gemiler: gövde, taret ve namlu aynı kademede değişir.
+                    Renderer[] G(int k) => r.Where(q => q.name.EndsWith("_LOD" + k)).ToArray(); lg.SetLODs(new[] { new LOD(0.22f, G(0)), new LOD(0.07f, G(1)), new LOD(0.004f, G(2)) });
                 }
                 else if (r.Any(q => q.name.EndsWith("_LOD1"))) lg.SetLODs(new[] { new LOD(0.09f, r.Where(q => q.name.EndsWith("_LOD0")).ToArray()), new LOD(0.006f, r.Where(q => q.name.EndsWith("_LOD1")).ToArray()) });
                 else lg.SetLODs(new[] { new LOD(ad == "tel" || ad == "direk" || ad == "kumtorba" ? 0.012f : 0.006f, r) });
@@ -240,7 +246,7 @@ namespace CepheArkasi.EditorAraclari
             v.asfalt = Toprak("Asfalt", new Color(0.33f, 0.33f, 0.34f), 1f); v.asfalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "asfalt_doku.png")); v.asfalt.SetFloat("_Smoothness", 0.16f);
             v.pist = Toprak("Pist", new Color(0.80f, 0.66f, 0.48f), 1f); v.siperToprak = Toprak("Siper toprak", new Color(0.70f, 0.53f, 0.36f), 1f);
             v.maden = P("maden"); v.fabrika = P("fabrika"); v.istasyon = P("ambar"); v.kisla = P("kisla"); v.tankFabrikasi = P("tankfab"); v.ucakFabrikasi = P("ucakfab");
-            v.lokomotif = P("lok"); v.yukVagonu = P("vagon_y"); v.komurVagonu = P("vagon_k"); v.bot = P("bot"); v.cikarmaTeknesi = P("lca"); v.rampa = P("lca_rampa"); v.top25 = P("top25"); v.basamak = P("sandik"); v.mavna = P("mavna"); v.ucaksavar = P("aa"); v.top = P("top"); v.kumTorbasi = P("kumtorba");
+            v.lokomotif = P("lok"); v.yukVagonu = P("vagon_y"); v.komurVagonu = P("vagon_k"); v.bot = P("bot"); v.cikarmaTeknesi = P("lca"); v.rampa = P("lca_rampa"); v.top25 = P("top25"); v.basamak = P("sandik"); v.mavna = P("mavna"); v.tankGemisi = P("lct"); v.tankRampasi = P("lct_rampa"); v.ucaksavar = P("aa"); v.top = P("top"); v.kumTorbasi = P("kumtorba");
             AskerVarligi[] Askerler(string m) => AskerKurucu.Askerler(m);
             v.milletler = new[]
             {
@@ -411,7 +417,7 @@ namespace CepheArkasi.EditorAraclari
                 var n = (GameObject)PrefabUtility.InstantiatePrefab(pf, gr);
                 n.transform.SetPositionAndRotation(new Vector3(F(q[1]), Oturt(td, h, q[0], F(q[1]), F(q[2]), F(q[3])), F(q[3])), Quaternion.Euler(0f, F(q[4]), 0f)); n.transform.localScale = Vector3.one * F(q[5]);
                 // Statik birleştirme kapalı: aynı parçalar GPU instancing ile (Resident Drawer) tek seferde çizilir.
-                if (q[0] != "gemi") GameObjectUtility.SetStaticEditorFlags(n, StaticEditorFlags.OccludeeStatic);
+                if (!new[] { "gemi", "lst", "zirhli", "bka" }.Contains(q[0]) && !q[0].StartsWith("muhrip")) GameObjectUtility.SetStaticEditorFlags(n, StaticEditorFlags.OccludeeStatic);
             }
             if (eksik.Count > 0) Debug.LogWarning(ad + " eksik parça: " + string.Join(", ", eksik));
             td.SetTreeInstances(agaclar.ToArray(), false);
@@ -434,7 +440,7 @@ namespace CepheArkasi.EditorAraclari
             string my = d + ad + "_SuMesh.asset"; AssetDatabase.DeleteAsset(my); AssetDatabase.CreateAsset(mesh, my);
             var su = new GameObject("Su"); su.transform.SetParent(kok.transform); su.AddComponent<MeshFilter>().sharedMesh = mesh;
             var sr = su.AddComponent<MeshRenderer>(); sr.shadowCastingMode = ShadowCastingMode.Off;
-            sr.sharedMaterial = Mal(d + ad + "_Su.mat", Shader.Find("CepheArkasi/Su"), m => { m.SetTexture("_Harita", AssetDatabase.LoadAssetAtPath<Texture2D>(d + ad + "_su.png")); m.SetTexture("_Kabarti", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "su_normal.png")); m.SetFloat("_Dalga", ad == "sedan" ? 0.35f : 1f); m.renderQueue = 3000; });
+            sr.sharedMaterial = Mal(d + ad + "_Su.mat", Shader.Find("CepheArkasi/Su"), m => { m.SetTexture("_Harita", AssetDatabase.LoadAssetAtPath<Texture2D>(d + ad + "_su.png")); m.SetTexture("_Harita2", AssetDatabase.LoadAssetAtPath<Texture2D>(d + ad + "_su2.png")); m.SetTexture("_Kopuk", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "su_kopuk.png")); m.SetTexture("_Kabarti", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "su_normal.png")); m.SetFloat("_Dalga", ad == "sedan" ? 0.35f : 1f); m.renderQueue = 3000; });
             return kok;
         }
 

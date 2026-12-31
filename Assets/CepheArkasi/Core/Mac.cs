@@ -175,6 +175,7 @@ namespace CepheArkasi.Core
             Durum = MacDurumu.Savas;
             Yedek[0] += YerlesecekBirlik;   // yerleştirilmeyen birlik yedekte bekler
             YerlesecekBirlik = 0; yenidenCikarma = false;
+            if (Ayar.Cikarma && IkinciHat) foreach (var b in Bolgeler) if (b.Kuvvet > 0) b.InisSaat = Ayar.InisSaat;
             IkmaliDagit();
         }
 
@@ -278,7 +279,7 @@ namespace CepheArkasi.Core
         /// <summary>Kıyı alındı: savunanın üç bölgelik ikinci hattı kaldı.</summary>
         void KiyiAlindi(Bolge b)
         {
-            Bildir(b.Ad + " alındı, ikinci hatta ilerle");
+            Bildir(b.Ad + " alındı. Birlikler gemilere bindi, ikinci hat için yeniden çıkacaklar");
             IkinciHat = true;
             DusmanNakilleri.Clear(); YoldakileriTopla(); int birlik = Ayar.IkinciHatEkBirlik, kamyon = KamyonSayisi;
             foreach (var q in Bolgeler) { birlik += q.Birlik; YedekTank[0] += q.Tanklar[0]; YedekTank[1] += q.Tanklar[1]; }
@@ -361,7 +362,7 @@ namespace CepheArkasi.Core
         {
             Saat += dh; EvreSaati += dh;
             foreach (var v in Vardiyalar) if (v.HazirlikSaat > 0f) v.HazirlikSaat -= dh;
-            foreach (var b in Bolgeler) { if (b.MevziSaat > 0f) b.MevziSaat -= dh; if (b.SersemSaat > 0f) b.SersemSaat -= dh; }
+            foreach (var b in Bolgeler) { if (b.MevziSaat > 0f) b.MevziSaat -= dh; if (b.SersemSaat > 0f) b.SersemSaat -= dh; if (b.InisSaat > 0f) b.InisSaat -= dh; b.SiperHasari = Math.Max(0f, b.SiperHasari - Ayar.SiperOnarim * dh); b.DusmanSiperHasari = Math.Max(0f, b.DusmanSiperHasari - Ayar.SiperOnarim * dh); }
             for (int i = puanIadeleri.Count - 1; i >= 0; i--)
             {
                 puanIadeleri[i] -= dh;
@@ -373,8 +374,7 @@ namespace CepheArkasi.Core
             if (Durum != MacDurumu.Savas) return;
 
             IkmaliDagit();
-            if (Evre != SaldiriEvresi.Ara)
-                for (int i = 0; i < Bolgeler.Length && Durum == MacDurumu.Savas; i++) Cephe(Bolgeler[i], dh);
+            for (int i = 0; i < Bolgeler.Length && Durum == MacDurumu.Savas; i++) if (Evre != SaldiriEvresi.Ara || Bolgeler[i].Itiyor) Cephe(Bolgeler[i], dh);
             if (Durum == MacDurumu.Savas) SavunanYapayZeka(dh);
             if (Ayar.Cikarma && Durum == MacDurumu.Savas) CikarmaAdimi(dh);
             if (Durum == MacDurumu.Savas) EvreyiIlerlet();
@@ -428,9 +428,10 @@ namespace CepheArkasi.Core
         /// <summary>Çıkarma: güçlü olan taraf kazanır; çıkan birlik erir ya da savunma hattı yıpranır.</summary>
         void CikarmaCephesi(Bolge b, float dh)
         {
-            if (b.Kuvvet <= 0) return;
+            if (b.Kuvvet <= 0 || b.InisSaat > 0f) return;
             TankAvi(b, dh);
-            float fark = b.Guc - EtkinDusman(b) - 1f;   // savunanın siperi: +1
+            float fark = b.Guc - EtkinDusman(b) - (1f - b.DusmanSiperHasari);   // savunanın sağlam siperi: +1
+            if (b.DusmanKuvvet <= 0) fark = Math.Max(fark, 0.5f);   // boş siperi en küçük birlik bile alır
             // Ele geçen siperde tutunan birlik ilerlemez ama yavaş erir; savunan hattını biraz onarır.
             bool tutun = b.Mevzi == Mevzi.Geri; if (tutun && fark > 0f) { b.Dayaniklilik = Math.Min(100f, b.Dayaniklilik + 2f * dh); return; }
             if (fark > 0f)
@@ -452,8 +453,8 @@ namespace CepheArkasi.Core
 
         void CikarmaAdimi(float dh)
         {
-            if (Saat >= Ayar.CikarmaSuresi) { Durum = MacDurumu.Kaybedildi; Bildir("Süre doldu, çıkarma durdu"); }
-            else if (ToplamBirlik + ToplamTank == 0)
+            // Süre sınırı yok: tek birlik kalana kadar saldırı sürer.
+            if (ToplamBirlik + ToplamTank == 0)
             {
                 Durum = MacDurumu.Kaybedildi; Bildir("Kıyıda birlik kalmadı");
             }
@@ -467,7 +468,13 @@ namespace CepheArkasi.Core
             float fark = EtkinDusman(b) - b.Guc;
             if (b.Itiyor)
             {
-                if (fark >= 0f && b.DusmanKuvvet > 0) { ItmeKirildi(b); return; }
+                if (fark >= 0f && b.DusmanKuvvet > 0)
+                {
+                    // Düşman üstünse taarruz durmaz, birlikler birer birer erir; hepsi biterse kırılır.
+                    b.ItmeKayip += dh / Ayar.ItmeKayipSaat; if (b.ItmeKayip < 1f) return; b.ItmeKayip -= 1f; b.Eksilt(); Bildir(b.Ad + ": taarruzda bir birlik kaybedildi");
+                    if (b.Kuvvet == 0) { b.Itme = ItmeAsamasi.KendiHatti; b.ItmeIlerleme = 0f; Bildir(b.Ad + ": taarruz eden birliklerin hepsi kayıp"); }
+                    return;
+                }
                 b.ItmeIlerleme += dh / (Ayar.ItmeAsamaSaat * (Islak ? 2f : 1f));
                 if (b.ItmeIlerleme >= 1f)
                 {
@@ -489,13 +496,6 @@ namespace CepheArkasi.Core
             }
         }
 
-        void ItmeKirildi(Bolge b)
-        {
-            b.Itme = ItmeAsamasi.KendiHatti; b.ItmeIlerleme = 0f;
-            for (int kayip = (b.Kuvvet + 1) / 2; kayip > 0; kayip--) b.Eksilt();
-            Bildir(b.Ad + ": taarruz kırıldı, birliklerin yarısı kayıp");
-        }
-
         void BolgeDustu(Bolge b)
         {
             Bildir(b.Ad + " düştü");
@@ -509,7 +509,6 @@ namespace CepheArkasi.Core
             if (Evre == SaldiriEvresi.IlkSaldiri && EvreSaati >= Ayar.IlkSaldiriSaat)
             {
                 Evre = SaldiriEvresi.Ara; EvreSaati = 0f;
-                foreach (var b in Bolgeler) { b.Itme = ItmeAsamasi.KendiHatti; b.ItmeIlerleme = 0f; }
                 PlaniUygula(PlanUret(Ayar.IkinciSaldiri), 2);
                 Dalgalar.Clear();
                 Bildir($"İlk saldırı durdu. {Ayar.AraSaat + ikinciSaldiriGecikme:0} saat sonra ikincisi gelecek");
