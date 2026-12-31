@@ -22,9 +22,9 @@ namespace CepheArkasi.Oyun
 
         void Kur()
         {
-            kutu = Stil.Kutu(u.Kok, 16f); var s = kutu.style; s.position = Position.Absolute; s.left = 14f; s.bottom = 96f; s.width = 430f; Stil.Kenar(kutu, Stil.Sari, 2f); s.backgroundColor = new Color(0.07f, 0.08f, 0.055f, 0.97f);
-            var b = Stil.Sira(kutu, Justify.SpaceBetween); sayac = Stil.Yaz(b, "", 14f, true, Stil.Soluk); Stil.Dugme(b, "Öğreticiyi kapat", () => { Oturum.OgreticiAcik = false; Kapat(); o.Ses?.Cal("tik", 0.5f); }, 14f, null, "Ana menüden yeniden açılır");
-            baslik = Stil.Yaz(kutu, "", 23f, true, Stil.Sari); baslik.style.marginTop = 4f; metin = Stil.Yaz(kutu, "", 18f); metin.style.marginTop = 6f; metin.enableRichText = true; devam = Stil.Dugme(kutu, "Devam", () => { o.Ses?.Cal("tik", 0.5f); Ilerle(); }, 18f, Stil.Kirmizi); devam.style.marginTop = 10f; devam.style.height = 40f;
+            kutu = Stil.NotKagidi(u.Kok, 16f); var s = kutu.style; s.position = Position.Absolute; s.left = 14f; s.bottom = 76f; s.width = 470f;
+            var b = Stil.Sira(kutu, Justify.SpaceBetween); sayac = Stil.Daktilo(b, "", 15f, Stil.Soluk); Stil.Dugme(b, "Öğreticiyi kapat", () => { Oturum.OgreticiAcik = false; Kapat(); o.Ses?.Cal("tik", 0.5f); }, 14f, null, "Ana menüden yeniden açılır");
+            baslik = Stil.Bas(kutu, "", 27f, Stil.Kirmizi); baslik.style.marginTop = 4f; metin = Stil.Yaz(kutu, "", 18f); metin.style.marginTop = 6f; metin.enableRichText = true; devam = Stil.Dugme(kutu, "Devam", () => { o.Ses?.Cal("tik", 0.5f); Ilerle(); }, 20f, Stil.Kirmizi, null, "devam"); devam.style.marginTop = 10f; devam.style.height = 46f;
             cerceve = new VisualElement(); cerceve.pickingMode = PickingMode.Ignore; cerceve.style.position = Position.Absolute; Stil.Kose(cerceve, 7f); u.Kok.Add(cerceve); Stil.Goster(cerceve, false);
             halka = new GameObject("Öğretici halkası").AddComponent<LineRenderer>(); halka.transform.SetParent(transform, false); halka.loop = true; halka.positionCount = 56; halka.useWorldSpace = true; halka.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; var m = new Material(o.varliklar.hayalet); m.SetColor("_BaseColor", new Color(0.35f, 1f, 0.45f, 0.95f)); halka.sharedMaterial = m; halka.enabled = false;
         }
@@ -79,9 +79,10 @@ namespace CepheArkasi.Oyun
         void Update()
         {
             if (!acik) return; bool bitti = M.Durum == MacDurumu.Kazanildi || M.Durum == MacDurumu.Kaybedildi; if (bitti || sira >= adimlar.Count) { Kapat(); return; }
+            kutu.style.bottom = u.InsaAcik ? 218f : 76f;   // inşaat çubuğunu örtmesin
             var a = adimlar[sira]; if (a.Bitti != null && a.Bitti()) { bekle -= Time.unscaledDeltaTime; if (bekle <= 0f) { Ilerle(); return; } }
             var d = a.Dugme?.Invoke(); bool dv = d != null && d.panel != null && d.resolvedStyle.display != DisplayStyle.None; Stil.Goster(cerceve, dv); float nabiz = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5f);
-            if (dv) { var w = u.Kok.WorldToLocal(d.worldBound); cerceve.style.left = w.x - 5f; cerceve.style.top = w.y - 5f; cerceve.style.width = w.width + 10f; cerceve.style.height = w.height + 10f; Stil.Kenar(cerceve, new Color(0.35f, 1f, 0.45f, nabiz), 4f); cerceve.BringToFront(); }
+            if (dv) { var w = u.Kok.WorldToLocal(d.worldBound); cerceve.style.left = w.x - 5f; cerceve.style.top = w.y - 5f; cerceve.style.width = w.width + 10f; cerceve.style.height = w.height + 10f; Stil.Kenar(cerceve, new Color(1f, 0.74f, 0.20f, nabiz), 4f); cerceve.BringToFront(); }
             var y = a.Yer?.Invoke(); if (y is Vector3 p) Secim.Ciz(o, halka, p, 26f + 5f * Mathf.Sin(Time.unscaledTime * 4f)); else halka.enabled = false;
         }
     }

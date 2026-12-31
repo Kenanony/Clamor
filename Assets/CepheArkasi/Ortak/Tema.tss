@@ -1,2 +1,19 @@
 @import url("unity-theme://default");
-VisualElement {}
+
+.dugme { transition-property: -unity-background-image-tint-color, translate, scale; transition-duration: 130ms; transition-timing-function: ease-out; background-color: rgba(0, 0, 0, 0); border-width: 0; }
+.dugme:hover { background-color: rgba(0, 0, 0, 0); scale: 1.02 1.02; }
+.dugme:active { translate: 0 2px; scale: 0.985 0.985; }
+.dugme:disabled { opacity: 0.55; scale: 1 1; }
+.etiket { transition-property: scale; transition-duration: 130ms; }
+.etiket:hover { scale: 1.04 1.04; }
+.acilir { transition-property: opacity, translate; transition-duration: 200ms; transition-timing-function: ease-out-cubic; }
+
+.unity-scroller--vertical { width: 10px; }
+.unity-scroller--vertical > .unity-repeat-button { display: none; }
+.unity-scroller--vertical > .unity-scroller__slider { margin-top: 0; margin-bottom: 0; }
+.unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(60, 44, 24, 0.18); border-width: 0; border-radius: 4px; width: 8px; }
+.unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(84, 62, 34, 0.75); border-width: 0; border-radius: 4px; width: 8px; }
+.unity-scroller--vertical .unity-base-slider__dragger:hover { background-color: rgb(110, 80, 40); }
+
+.ses .unity-base-slider__tracker { background-color: rgb(18, 20, 14); border-color: rgb(84, 88, 70); border-width: 1px; border-radius: 3px; height: 8px; }
+.ses .unity-base-slider__dragger { background-color: rgb(206, 160, 66); border-color: rgb(48, 34, 12); border-width: 2px; border-radius: 3px; width: 14px; height: 24px; margin-top: -9px; }

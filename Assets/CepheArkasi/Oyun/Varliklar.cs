@@ -65,13 +65,15 @@ namespace CepheArkasi.Oyun
             "Gerçekte çıkarma başarıya ulaştı. Batı Avrupa Nazi işgalinden kurtuldu; toplama kamplarının ve soykırımın boyutu kurtuluşla birlikte bütünüyle ortaya çıktı."
         };
 
-        public static int AcikBolum { get => Mathf.Clamp(PlayerPrefs.GetInt("clamor_acik", 0), 0, 3); }
+        /// <summary>Yalnız deneme çekimi: menüyü bu kadar bölüm bitmiş gibi gösterir.</summary>
+        public static int DenemeAcik = -1;
+        public static int AcikBolum { get => DenemeAcik >= 0 ? DenemeAcik : Mathf.Clamp(PlayerPrefs.GetInt("clamor_acik", 0), 0, 3); }
         /// <summary>Öğretici açık mı; oyuncu menüden ya da oyun içinden değiştirir.</summary>
         public static bool OgreticiAcik { get => PlayerPrefs.GetInt("clamor_ogretici", 1) == 1; set { if (KayitKapali) return; PlayerPrefs.SetInt("clamor_ogretici", value ? 1 : 0); PlayerPrefs.Save(); } }
         /// <summary>Otomatik denemeler oyuncunun kaydına yazmaz.</summary>
         public static bool KayitKapali;
         public static void KaydiSil() { PlayerPrefs.DeleteKey("clamor_acik"); for (int i = 0; i < 4; i++) PlayerPrefs.DeleteKey("clamor_bitti" + i); PlayerPrefs.Save(); }
         public static void BolumuBitir(int i) { if (KayitKapali) return; if (i + 1 > PlayerPrefs.GetInt("clamor_acik", 0)) PlayerPrefs.SetInt("clamor_acik", i + 1); PlayerPrefs.SetInt("clamor_bitti" + i, 1 + (int)Zorluk); PlayerPrefs.Save(); }
-        public static int Bitti(int i) => PlayerPrefs.GetInt("clamor_bitti" + i, 0);
+        public static int Bitti(int i) => DenemeAcik >= 0 ? (i < DenemeAcik ? 2 : 0) : PlayerPrefs.GetInt("clamor_bitti" + i, 0);
     }
 }

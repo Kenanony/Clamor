@@ -48,6 +48,8 @@ namespace CepheArkasi.EditorAraclari
 
         static void KaplamalariAyarla()
         {
+            // Arayüz dokuları sıkıştırılmaz ve boyu yuvarlanmaz ki yazı ve kenarlar keskin kalsın.
+            foreach (var y in Directory.GetFiles(Kok + "Resources/Arayuz").Where(f => f.EndsWith(".png") || f.EndsWith(".jpg"))) Doku(y.Replace('\\', '/'), t => { bool foto = y.EndsWith(".jpg") || y.EndsWith("masa.png"); if (t.npotScale == TextureImporterNPOTScale.None && t.mipmapEnabled == y.Contains("i_") && t.alphaIsTransparency) return; t.npotScale = TextureImporterNPOTScale.None; t.mipmapEnabled = y.Contains("i_"); t.alphaIsTransparency = true; t.wrapMode = TextureWrapMode.Clamp; t.maxTextureSize = 2048; t.textureCompression = foto ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed; EditorUtility.SetDirty(t); });
             foreach (var h in Haritalar)
             {
                 Doku($"{Har}{h}/{h}_renk.jpg", t => { t.maxTextureSize = 4096; t.wrapMode = TextureWrapMode.Mirror; t.anisoLevel = 8; t.textureCompression = TextureImporterCompression.CompressedHQ; EditorUtility.SetDirty(t); });

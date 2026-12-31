@@ -16,8 +16,8 @@ namespace CepheArkasi.Oyun
 
         void PanelKur()
         {
-            panel = Stil.Kutu(kok, 12f); var s = panel.style; s.position = Position.Absolute; s.right = 14f; s.top = 74f; s.width = 452f; s.maxHeight = 912f;
-            var b = Stil.Sira(panel, Justify.SpaceBetween); panelBaslik = Stil.Yaz(b, "", 24f, true, Stil.Sari); Stil.Dugme(b, "✕", () => S.Temizle(), 16f, null, "Esc ya da sağ tık");
+            panel = Stil.Kagit(kok, 13f); var s = panel.style; s.position = Position.Absolute; s.right = 8f; s.top = 76f; s.width = 492f; s.maxHeight = 906f; Stil.Muhur(panel, "d_gizli", 130f, 62f, -10f, 78f, 16f, 0.20f);
+            var b = Stil.Sira(panel, Justify.SpaceBetween); b.style.flexShrink = 0f; panelBaslik = Stil.Bas(b, "", 29f); panelBaslik.style.flexShrink = 1f; Stil.Dugme(b, "", () => S.Temizle(), 16f, null, "Esc ya da sağ tık", "kapat"); var ct = new VisualElement(); ct.style.flexShrink = 0f; panel.Add(ct); Stil.Cizgi(ct, 0f, 2f, 2f); Stil.Cizgi(ct, 0f, 7f, 1f);
             var k = new ScrollView(ScrollViewMode.Vertical); k.horizontalScrollerVisibility = ScrollerVisibility.Hidden; k.style.flexShrink = 1f; panel.Add(k); panelIc = k.contentContainer; Stil.Goster(panel, false);
         }
 
@@ -33,7 +33,8 @@ namespace CepheArkasi.Oyun
 
         void PanelYenile()
         {
-            if (S == null) return; bool var = S.Tur != SecimTuru.Yok && !brifingAcik && sonuc == null; Stil.Goster(panel, var); if (!var) { panelIz = ""; return; }
+            if (S == null) return; if (S.Tur == SecimTuru.Bolge && S.Sira >= M.Bolgeler.Length) S.Temizle();   // ikinci hatta cephe sayısı azalır
+            bool var = S.Tur != SecimTuru.Yok && !brifingAcik && sonuc == null; if (var && panel.style.display == DisplayStyle.None) Stil.Ac(panel, 46f, 0f); else Stil.Goster(panel, var); if (!var) { panelIz = ""; return; }
             string iz = Iz();
             if (iz != panelIz || panelNo != S.No)
             {
@@ -52,27 +53,28 @@ namespace CepheArkasi.Oyun
 
         // ---------------- Küçük parçalar ----------------
 
-        void Baslik(string m) { var l = Stil.Yaz(panelIc, m, 15f, true, Stil.Sari); l.style.marginTop = 12f; l.style.marginBottom = 4f; }
+        static string RK(string m, Color c) => R(m, Stil.Koyu(c));
+        void Baslik(string m) { var l = Stil.Bas(panelIc, m, 17f, Stil.Sari); l.style.marginTop = 11f; l.enableRichText = true; Stil.Cizgi(panelIc, 0f, 5f); }
         Label Not(string m, Color? c = null) { var l = Stil.Yaz(panelIc, m, 15f, false, c ?? Stil.Soluk); l.style.marginBottom = 3f; l.enableRichText = true; return l; }
         void Canli(Label l, Func<string> f) { l.enableRichText = true; guncel.Add(() => l.text = f()); }
 
         void Ayarla(VisualElement k, Func<string> yazi, Action az, Action cok, string ip = null)
         {
             var s = Stil.Sira(k, Justify.SpaceBetween); s.style.minHeight = 32f; var l = Stil.Yaz(s, "", 16f); l.style.flexShrink = 1f; Canli(l, yazi); var g = Stil.Sira(s); g.style.flexShrink = 0f;
-            Stil.Dugme(g, "−", az, 18f, null, ip).style.width = 38f; Stil.Dugme(g, "+", cok, 18f, null, ip).style.width = 38f;
+            Stil.Dugme(g, "−", az, 18f, null, ip).style.width = 40f; Stil.Dugme(g, "+", cok, 18f, null, ip).style.width = 38f;
         }
 
-        void TopSatiri(int hedef) => Ayarla(panelIc, () => $"Uçaksavar {M.Ucaksavar(hedef)}/{M.Ayar.UcaksavarSiniri}  {R("●", M.KorumaBul(hedef) >= 2 ? Stil.Yesil : M.KorumaBul(hedef) == 1 ? Stil.Sari : Stil.Kirmizi)}", () => { if (!M.UcaksavarSok(hedef)) Hata(); else Tik(); }, () => { if (!M.UcaksavarKur(hedef)) Hata(Plan ? "Hava puanı yok ya da sınır dolu" : "Uçaksavar planlamada kurulur"); else Tik(); }, "1 hava puanı. Bu yeri bombardımandan korur; yeşil nokta tam koruma demektir.");
+        void TopSatiri(int hedef) => Ayarla(panelIc, () => $"Uçaksavar {M.Ucaksavar(hedef)}/{M.Ayar.UcaksavarSiniri}  {RK("•", M.KorumaBul(hedef) >= 2 ? Stil.Yesil : M.KorumaBul(hedef) == 1 ? Stil.Sari : Stil.Kirmizi)}", () => { if (!M.UcaksavarSok(hedef)) Hata(); else Tik(); }, () => { if (!M.UcaksavarKur(hedef)) Hata(Plan ? "Hava puanı yok ya da sınır dolu" : "Uçaksavar planlamada kurulur"); else Tik(); }, "1 hava puanı. Bu yeri bombardımandan korur; yeşil nokta tam koruma demektir.");
 
         /// <summary>Resim, ad, artı-eksi ve değer çubuklarından oluşan birlik kartı; sağına düğme konur.</summary>
-        VisualElement Birlik(Texture resim, string ad, string arti, string eksi, float sav, float taar, float zirh, bool soluk)
+        VisualElement Birlik(Texture resim, string ad, string arti, string eksi, float sav, float taar, float zirh, bool soluk, int sinif = -1)
         {
-            var u = new VisualElement(); u.pickingMode = PickingMode.Ignore; u.style.flexDirection = FlexDirection.Row; u.style.backgroundColor = Stil.Acik; Stil.Kose(u, 5f); u.style.marginBottom = 5f; u.style.paddingLeft = 5f; u.style.paddingRight = 6f; u.style.paddingTop = u.style.paddingBottom = 5f; panelIc.Add(u);
-            var r = Resim(u, resim, 82f, 88f); r.style.opacity = soluk ? 0.55f : 1f;
-            var o2 = new VisualElement(); o2.pickingMode = PickingMode.Ignore; o2.style.flexGrow = 1f; o2.style.flexBasis = 0f; o2.style.marginLeft = 7f; u.Add(o2); var l = Stil.Yaz(o2, ad, 16f, true); l.enableRichText = true; Artilar(o2, arti, eksi, 13f); Degerler(o2, sav, taar, zirh);
-            var g = new VisualElement(); g.pickingMode = PickingMode.Ignore; g.style.justifyContent = Justify.Center; g.style.flexShrink = 0f; g.style.width = 70f; u.Add(g); return g;
+            var u = new VisualElement(); u.pickingMode = PickingMode.Ignore; u.style.flexDirection = FlexDirection.Row; u.AddToClassList("kagit"); Stil.Yuzey(u, "kart", 26, 0.75f); Stil.Bosluk(u, 13f, 11f); u.style.marginBottom = -3f; u.style.marginLeft = u.style.marginRight = -6f; panelIc.Add(u);
+            var r = Foto(u, resim, 84f, 88f); r.style.rotate = new Rotate(-1.5f); if (sinif >= 0) Rozet(r, sinif, 30f); r.style.opacity = soluk ? 0.55f : 1f;
+            var o2 = new VisualElement(); o2.pickingMode = PickingMode.Ignore; o2.style.flexGrow = 1f; o2.style.flexBasis = 0f; o2.style.marginLeft = 9f; u.Add(o2); var l = Stil.Yaz(o2, ad, 16f, true); l.enableRichText = true; Artilar(o2, arti, eksi, 13f); Degerler(o2, sav, taar, zirh);
+            var g = new VisualElement(); g.pickingMode = PickingMode.Ignore; g.style.justifyContent = Justify.Center; g.style.flexShrink = 0f; g.style.width = 76f; g.style.marginLeft = 5f; u.Add(g); return g;
         }
-        VisualElement AskerKarti(int s, string ek, bool soluk) { var b = Askerler.Bilgi(M.Ayar.Millet, (Sinif)s); return Birlik(o.Dost.askerler[s].portre, b.Ad + ek, b.Arti, b.Eksi, b.Savunma, b.Taarruz, b.Zirh, soluk); }
+        VisualElement AskerKarti(int s, string ek, bool soluk) { var b = Askerler.Bilgi(M.Ayar.Millet, (Sinif)s); return Birlik(o.Dost.askerler[s].portre, b.Ad + ek, b.Arti, b.Eksi, b.Savunma, b.Taarruz, b.Zirh, soluk, s); }
         VisualElement TankKarti(int t, string ek, bool soluk) { var b = Tanklar.Bilgi(M.Ayar.Millet, (TankTuru)t); return Birlik(TankResmi(t == 0 ? o.Dost.tank : o.Dost.agirTank), b.Ad + ek, b.Arti, b.Eksi, b.Savunma, b.Taarruz, Tanklar.ZirhaEk, soluk); }
 
         // Tankların ve uçakların resmi modelin kendisinden bir kez çekilir.
@@ -110,16 +112,16 @@ namespace CepheArkasi.Oyun
         {
             var b = M.Bolgeler[i]; bool cik = M.Ayar.Cikarma, savas = M.Durum == MacDurumu.Savas;
             // Güç terazisi
-            var t = Stil.Sira(panelIc, Justify.SpaceBetween); var bz = Stil.Yaz(t, "", 18f, true, Stil.Yesil); var ds = Stil.Yaz(t, "", 18f, true, Acikk); Canli(bz, () => $"Sen {BizimGuc(M.Bolgeler[i]):0.0}");
+            var t = Stil.Sira(panelIc, Justify.SpaceBetween); var bz = Stil.Bas(t, "", 20f, Stil.Yesil); var ds = Stil.Bas(t, "", 20f, Acikk); Canli(bz, () => $"Sen {BizimGuc(M.Bolgeler[i]):0.0}");
             Canli(ds, () => { var q = M.Bolgeler[i]; if (!savas) return M.Istihbarat.Olasilik.Length == M.Bolgeler.Length && (M.Durum == MacDurumu.Planlama || cik) ? $"{(cik ? "Savunma" : "Saldırı")} olasılığı %{M.Istihbarat.Olasilik[i]:0}" : $"Düşman {DusmanGucu(q):0.0}"; return DusmanGizli ? "Düşman ?" : $"Düşman {DusmanGucu(q):0.0}{(q.DusmanTank > 0 ? $" · {q.DusmanTank} tank" : "")}"; });
-            if (savas) { Stil.Cubuk(panelIc, 10f, out var dolgu); dolgu.parent.style.backgroundColor = new Color(0.62f, 0.20f, 0.16f); dolgu.style.backgroundColor = Stil.Yesil; guncel.Add(() => { var q = M.Bolgeler[i]; float g = BizimGuc(q), d = DusmanGizli ? 0f : DusmanGucu(q); dolgu.style.width = Length.Percent(g + d < 0.01f ? 50f : 100f * g / (g + d)); }); Canli(Not(""), () => $"{(cik ? "Savunma hattı" : "Hattın sağlamlığı")} %{M.Bolgeler[i].Dayaniklilik:0}"); }
+            if (savas) { Stil.Cubuk(panelIc, 10f, out var dolgu); dolgu.parent.style.backgroundColor = new Color(0.60f, 0.16f, 0.12f); dolgu.style.backgroundColor = new Color(0.24f, 0.44f, 0.20f); guncel.Add(() => { var q = M.Bolgeler[i]; float g = BizimGuc(q), d = DusmanGizli ? 0f : DusmanGucu(q); dolgu.style.width = Length.Percent(g + d < 0.01f ? 50f : 100f * g / (g + d)); }); Canli(Not(""), () => $"{(cik ? "Savunma hattı" : "Hattın sağlamlığı")} %{M.Bolgeler[i].Dayaniklilik:0}"); }
             Canli(Not("", Stil.Yazi), () => Durum(M.Bolgeler[i]));
-            Canli(Not(""), () => { var q = M.Bolgeler[i]; float ge = q.GerekenYuk(M.Ayar); return ge <= 0f ? "" : Plan ? $"Bu birlikler saatte {ge:0.0} yük cephane ister" : $"Cephane {q.GelenYuk:0.0}/{ge:0.0} yük" + (q.Carpan >= 1f ? R(" · tam", Stil.Yesil) : R($" · güç %{q.Carpan * 100f:0}'e düştü", Acikk)); });
+            Canli(Not(""), () => { var q = M.Bolgeler[i]; float ge = q.GerekenYuk(M.Ayar); return ge <= 0f ? "" : Plan ? $"Bu birlikler saatte {ge:0.0} yük cephane ister" : $"Cephane {q.GelenYuk:0.0}/{ge:0.0} yük" + (q.Carpan >= 1f ? RK(" · tam", Stil.Yesil) : RK($" · güç %{q.Carpan * 100f:0}'e düştü", Acikk)); });
 
             Baslik($"ASKERLER  {b.Birlik}/{M.Ayar.BolgeBirlikSiniri}" + (Plan ? $"   ·   puanın {M.AskerPuani + M.YerlesecekBirlik}" : ""));
             for (int q = 0; q < 4; q++)
             {
-                var s = (Sinif)q; int n = b.Askerler[q]; if (!Plan && n == 0) continue; var g = AskerKarti(q, "  " + R("×" + n, n > 0 ? Stil.Sari : Stil.Soluk), n == 0);
+                var s = (Sinif)q; int n = b.Askerler[q]; if (!Plan && n == 0) continue; var g = AskerKarti(q, "  " + RK("×" + n, n > 0 ? Stil.Sari : Stil.Soluk), n == 0);
                 if (Plan) { var a = Stil.Sira(g); a.style.justifyContent = Justify.Center; Stil.Dugme(a, "−", () => { if (!M.BirlikCikar(i, s)) Hata(); else Tik(); }, 18f).style.width = 30f; Stil.Dugme(a, "+", () => { if (!M.BirlikEkle(i, s)) Hata(b.Birlik >= M.Ayar.BolgeBirlikSiniri ? "Bu cephe dolu" : s != Sinif.Tufekli && M.SinifSayisi(s) >= M.UzmanSiniri ? $"Bu sınıftan en çok {M.UzmanSiniri} birlik; kışla kurarsan 2 artar" : "Asker puanı kalmadı"); else Tik(); }, 18f).style.width = 30f; }
                 if (n > 0) Stil.Dugme(g, "Taşı", () => Tasi(i, s), 14f, Stil.Mavi, Plan ? "Başka cepheye geçir" : "Kamyonla istediğin cepheye yolla");
             }
@@ -128,7 +130,7 @@ namespace CepheArkasi.Oyun
             Baslik($"TANKLAR  {b.TankSayisi}/{M.Ayar.BolgeTankSiniri}");
             for (int q = 0; q < 2; q++)
             {
-                var tt = (TankTuru)q; int n = b.Tanklar[q], y = M.YedekTank[q]; if (n == 0 && !(Plan && y > 0)) continue; var g = TankKarti(q, "  " + R("×" + n, n > 0 ? Stil.Sari : Stil.Soluk) + (Plan ? $" (yedekte {y})" : ""), n == 0);
+                var tt = (TankTuru)q; int n = b.Tanklar[q], y = M.YedekTank[q]; if (n == 0 && !(Plan && y > 0)) continue; var g = TankKarti(q, "  " + RK("×" + n, n > 0 ? Stil.Sari : Stil.Soluk) + (Plan ? $" (yedekte {y})" : ""), n == 0);
                 if (Plan) { var a = Stil.Sira(g); a.style.justifyContent = Justify.Center; Stil.Dugme(a, "−", () => { if (!M.TankCikar(i, tt)) Hata(); else Tik(); }, 18f).style.width = 30f; Stil.Dugme(a, "+", () => { if (!M.TankEkle(i, tt)) Hata(y == 0 ? "Yedekte tank yok" : "Bu cephede tank yeri dolu"); else Tik(); }, 18f).style.width = 30f; }
                 if (n > 0) Stil.Dugme(g, "Taşı", () => Tasi(i, Sinif.Tufekli, q2(tt)), 14f, Stil.Mavi, "Tank kendi yürür, kamyon istemez");
             }
@@ -147,14 +149,14 @@ namespace CepheArkasi.Oyun
             Ayarla(panelIc, () => $"{(cik ? "Yük mavnası" : "İkmal kamyonu")} {M.Bolgeler[i].Kamyon}  ({M.KamyonSayisi}/{M.Ayar.KamyonSiniri})", () => { if (Plan ? !M.KamyonCikar(i) : !KamyonAl(i)) Hata("Kamyon gidecek başka cephe yok"); else Tik(); }, () => { if (!M.KamyonEkle(i) && !KamyonGetir(i)) Hata("İkmal puanı yok ve başka cephede kamyon kalmadı"); else Tik(); }, "Tren gelmese de bu cepheye cephane taşır. 1 ikmal puanı; savaşta öteki cephelerden kaydırılabilir.");
             Canli(Not(""), () => { int y = M.YoldakiBirlik(i); return y > 0 ? $"{y} birlik yolda" : ""; });
             if (!savas) return;
-            if (M.Bul(YapiTuru.UcakFabrikasi) != null || M.Bombacilar.Count > 0) { var bd = Stil.Dugme(panelIc, "", () => { if (!M.BombaAt(i)) Hata("Hazır bombardıman uçağı, düşman ya da uygun hava yok"); else { o.Ses?.Cal("ucak", 0.6f); Tik(); } }, 17f, null, "Bir tankla bir birliği, tank yoksa iki birliği yok eder; düşman kısa süre zayıf savaşır"); bd.style.height = 38f; guncel.Add(() => { bd.text = $"BOMBALA  ({M.HazirBombaci} uçak hazır)"; bd.SetEnabled(M.HazirBombaci > 0); }); }
+            if (M.Bul(YapiTuru.UcakFabrikasi) != null || M.Bombacilar.Count > 0) { var bd = Stil.Dugme(panelIc, "", () => { if (!M.BombaAt(i)) Hata("Hazır bombardıman uçağı, düşman ya da uygun hava yok"); else { o.Ses?.Cal("ucak", 0.6f); Tik(); } }, 17f, null, "Bir tankla bir birliği, tank yoksa iki birliği yok eder; düşman kısa süre zayıf savaşır", "bomba"); bd.style.height = 44f; guncel.Add(() => { bd.text = $"BOMBALA  ({M.HazirBombaci} uçak hazır)"; bd.SetEnabled(M.HazirBombaci > 0); }); }
             // Siper ve hızlı çekilme
-            Baslik("SİPER VE ÇEKİLME"); var mv = Stil.Dugme(panelIc, "", () => { string e = M.MevziEngeli(i); if (e != null || !M.MevziDegistir(i)) Hata(e); else { o.Ses?.Cal("duduk", 0.5f); Tik(); } }, 16f, Stil.Mavi, cik ? "Siperde birlikler ilerlemez ama çok daha yavaş erir. Yeniden ilerlemek için bir daha bas." : "Geri siperde hat yarı hızda erir ama düşmana kayıp verdirmezsin. Geçiş sırasında güç düşer."); mv.style.height = 38f;
+            Baslik("SİPER VE ÇEKİLME"); var mv = Stil.Dugme(panelIc, "", () => { string e = M.MevziEngeli(i); if (e != null || !M.MevziDegistir(i)) Hata(e); else { o.Ses?.Cal("duduk", 0.5f); Tik(); } }, 16f, Stil.Mavi, cik ? "Siperde birlikler ilerlemez ama çok daha yavaş erir. Yeniden ilerlemek için bir daha bas." : "Geri siperde hat yarı hızda erir ama düşmana kayıp verdirmezsin. Geçiş sırasında güç düşer.", "siper"); mv.style.height = 44f;
             guncel.Add(() => { var q = M.Bolgeler[i]; mv.text = q.MevziSaat > 0f ? "Birlikler yer değiştiriyor…" : cik ? q.Mevzi == Mevzi.On ? "SİPERE GİR" : "SİPERDEN ÇIK, İLERLE" : q.Mevzi == Mevzi.On ? "GERİ SİPERE GEÇ" : "ÖN SİPERE DÖN"; mv.SetEnabled(M.MevziEngeli(i) == null); });
-            var hc = Stil.Dugme(panelIc, "", () => { string e = M.HizliCekilmeEngeli(i); if (e != null || !M.HizliCekil(i)) Hata(e); else Tik(); }, 16f, Stil.Kirmizi, "Bütün birlikler sis perdesi altında koşarak yedeğe çekilir; kamyon beklemez. Sonra istediğin cepheye gönderebilirsin."); hc.style.height = 38f;
+            var hc = Stil.Dugme(panelIc, "", () => { string e = M.HizliCekilmeEngeli(i); if (e != null || !M.HizliCekil(i)) Hata(e); else Tik(); }, 16f, Stil.Kirmizi, "Bütün birlikler sis perdesi altında koşarak yedeğe çekilir; kamyon beklemez. Sonra istediğin cepheye gönderebilirsin.", "kos"); hc.style.height = 44f;
             guncel.Add(() => { hc.text = "HIZLI ÇEKİL" + (M.CekilmeKaybi(i) > 0 ? "  (artçı 1 birlik kaybedilir)" : ""); hc.SetEnabled(M.HizliCekilmeEngeli(i) == null); });
             if (cik || M.IkinciHat) return;
-            var it = Stil.Dugme(panelIc, "KARŞI TAARRUZ", () => { if (M.ItmeyeBasla(i)) o.Ses?.Cal("basla"); else Hata("Taarruz gücün düşmanı geçmeli"); }, 18f, Stil.Kirmizi, "Düşman deposunu alırsan maçı hemen kazanırsın. Taarruz değeri sayılır: hücum sınıfı ve tanklar gerekir."); it.style.height = 42f;
+            var it = Stil.Dugme(panelIc, "KARŞI TAARRUZ", () => { if (M.ItmeyeBasla(i)) o.Ses?.Cal("basla"); else Hata("Taarruz gücün düşmanı geçmeli"); }, 18f, Stil.Kirmizi, "Düşman deposunu alırsan maçı hemen kazanırsın. Taarruz değeri sayılır: hücum sınıfı ve tanklar gerekir.", "taarruz"); it.style.height = 50f;
             Canli(Not(""), () => { var q = M.Bolgeler[i]; it.SetEnabled(M.ItebilirMi(i)); return q.Itiyor || q.DusmanKuvvet <= 0 || DusmanGizli ? "" : $"Taarruz gücün {q.AskerGucu(true) * q.Carpan:0.0}, gereken {M.EtkinDusman(q):0.0} üstü"; });
         }
         static int q2(TankTuru t) => (int)t;
@@ -169,7 +171,7 @@ namespace CepheArkasi.Oyun
             panelBaslik.text = ad + " nereye gitsin?"; Not("Haritada bir cepheye tıkla ya da buradan seç.", Stil.Yazi); if (!Plan && !tank) Canli(Not(""), () => $"Boş nakliye kamyonu {M.BosKamyon}/{M.Ayar.NakliyeKamyonu}");
             for (int i = 0; i < M.Bolgeler.Length; i++)
             {
-                if (i == t.Kaynak) continue; int q = i; var u = Stil.Sira(panelIc, Justify.SpaceBetween); u.style.backgroundColor = Stil.Acik; Stil.Kose(u, 5f); u.style.marginTop = 5f; u.style.paddingLeft = 10f; u.style.paddingRight = 6f; u.style.paddingTop = u.style.paddingBottom = 6f;
+                if (i == t.Kaynak) continue; int q = i; var u = Stil.Sira(panelIc, Justify.SpaceBetween); u.AddToClassList("kagit"); Stil.Yuzey(u, "kart", 26, 0.75f); Stil.Bosluk(u, 18f, 12f);
                 var l = Stil.Yaz(u, "", 16f, true); l.style.flexShrink = 1f; Canli(l, () => { if (q >= M.Bolgeler.Length) return ""; var b = M.Bolgeler[q]; return b.Ad + "\n<size=14>" + (Plan ? $"{b.Birlik} birlik, {b.TankSayisi} tank" : $"Sen {BizimGuc(b):0.0} · düşman {(DusmanGizli ? "?" : DusmanGucu(b).ToString("0.0"))} · yol {M.TasimaSaati(t.Kaynak, q, yol):0.0} saat") + "</size>"; });
                 var d = Stil.Dugme(u, "Gönder", () => { if (S.Gonder(q)) yenile = 0f; }, 16f, Stil.Mavi); guncel.Add(() => d.SetEnabled(q < M.Bolgeler.Length && M.TasimaEngeli(t.Kaynak, q, tank) == null));
             }
@@ -184,7 +186,7 @@ namespace CepheArkasi.Oyun
             {
                 Not("Kömür çıkarır. Kömür olmadan fabrika çalışmaz, tren yürümez.", Stil.Yazi);
                 Ayarla(panelIc, () => $"Açık vardiya {M.Vardiyalar.Count}/{M.Ayar.VardiyaSiniri}", () => { if (!M.VardiyaKapat()) Hata(); else Tik(); }, () => { if (!M.VardiyaAc()) Hata(M.Vardiyalar.Count >= M.Ayar.VardiyaSiniri ? "Bütün vardiyalar açık" : $"{M.Ayar.VardiyaBedeli} ikmal puanı gerekiyor"); else Tik(); }, $"{M.Ayar.VardiyaBedeli} ikmal puanı. Her vardiya saatte {M.Ayar.VardiyaKomur:0} kömür çıkarır.");
-                Canli(Not(""), () => M.MadenKapaliSaat > 0f ? R($"Bombalandı, {M.MadenKapaliSaat:0.0} saat kapalı", Acikk) : $"Kömür {M.Vardiyalar.Count(v => v.Calisiyor) * M.Ayar.VardiyaKomur:0} / saat  →  en çok {M.Vardiyalar.Count(v => v.Calisiyor) * M.Ayar.VardiyaKomur * M.Ayar.KomurYuk:0} yük / saat");
+                Canli(Not(""), () => M.MadenKapaliSaat > 0f ? RK($"Bombalandı, {M.MadenKapaliSaat:0.0} saat kapalı", Acikk) : $"Kömür {M.Vardiyalar.Count(v => v.Calisiyor) * M.Ayar.VardiyaKomur:0} / saat  ·  en çok {M.Vardiyalar.Count(v => v.Calisiyor) * M.Ayar.VardiyaKomur * M.Ayar.KomurYuk:0} yük / saat");
                 TopSatiri(Hedef.Maden);
             }
             else if (t == YapiTuru.Fabrika) { Not("Kömürü, trenin taşıyacağı yüke çevirir. Vagonlara ne koyarsan fabrika onu üretir.", Stil.Yazi); Vagonlar(); }
@@ -200,7 +202,7 @@ namespace CepheArkasi.Oyun
 
         void TrenPaneli()
         {
-            Not("Dört vagonun yükünü ve gideceği yeri sen belirlersin.", Stil.Yazi); Canli(Not(""), () => M.HatTamam ? $"Hat {M.HatUzunlugu:0} m · saatte {M.TrenYuku:0.0} yük taşıyor (en çok {M.TrenKapasitesi:0.0})" : R($"Hat kopuk, onarım {M.KopukKalanSaat:0.0} saat", Acikk)); Vagonlar();
+            Not("Dört vagonun yükünü ve gideceği yeri sen belirlersin.", Stil.Yazi); Canli(Not(""), () => M.HatTamam ? $"Hat {M.HatUzunlugu:0} m · saatte {M.TrenYuku:0.0} yük taşıyor (en çok {M.TrenKapasitesi:0.0})" : RK($"Hat kopuk, onarım {M.KopukKalanSaat:0.0} saat", Acikk)); Vagonlar();
             Baslik("DEMİRYOLU"); TopSatiri(Hedef.Kopru); OnarimSatiri();
         }
 
@@ -215,7 +217,12 @@ namespace CepheArkasi.Oyun
         }
         bool VagonCikar(VagonYuku y, int h) { for (int i = 0; i < M.Vagonlar.Length; i++) if (M.Vagonlar[i].Yuk == y && M.Vagonlar[i].Hedef == h) return M.VagonEmri(i, VagonYuku.Cephane, -1); return false; }
 
-        void VagonSatiri(string ad, VagonYuku y, int h, string ip) => Ayarla(panelIc, () => { int n = VagonSay(y, h); return R(new string('■', n), Stil.Sari) + R(new string('□', 4 - n), Stil.Soluk) + "  " + (n > 0 ? "<b>" + ad + "</b>" : ad); }, () => { if (y == VagonYuku.Cephane && h < 0 || !VagonCikar(y, h)) Hata(y == VagonYuku.Cephane && h < 0 ? "Vagonu buradan almak için başka hedefin + tuşuna bas" : null); else { o.Ses?.Cal("vagon", 0.5f); Tik(); } }, () => { if (!VagonEkle(y, h)) Hata("Bütün vagonlar burada"); else { o.Ses?.Cal("vagon", 0.5f); Tik(); } }, ip);
+        void VagonSatiri(string ad, VagonYuku y, int h, string ip) 
+        {
+            var kap = Stil.Sira(panelIc); var kutu = new VisualElement[4]; for (int i = 0; i < 4; i++) { var q = kutu[i] = new VisualElement(); q.pickingMode = PickingMode.Ignore; q.style.width = 17f; q.style.height = 13f; q.style.marginRight = 3f; Stil.Kenar(q, new Color(0.24f, 0.17f, 0.09f, 0.85f), 1.5f); kap.Add(q); }
+            var sg = new VisualElement(); sg.pickingMode = PickingMode.Ignore; sg.style.flexGrow = 1f; sg.style.marginLeft = 7f; kap.Add(sg); guncel.Add(() => { int n = VagonSay(y, h); for (int i = 0; i < 4; i++) kutu[i].style.backgroundColor = i < n ? new Color(0.50f, 0.22f, 0.06f) : Color.clear; });
+            Ayarla(sg, () => VagonSay(y, h) > 0 ? "<b>" + ad + "</b>" : ad, () => { if (y == VagonYuku.Cephane && h < 0 || !VagonCikar(y, h)) Hata(y == VagonYuku.Cephane && h < 0 ? "Vagonu buradan almak için başka hedefin + tuşuna bas" : null); else { o.Ses?.Cal("vagon", 0.5f); Tik(); } }, () => { if (!VagonEkle(y, h)) Hata("Bütün vagonlar burada"); else { o.Ses?.Cal("vagon", 0.5f); Tik(); } }, ip);
+        }
 
         void Vagonlar()
         {
@@ -230,7 +237,7 @@ namespace CepheArkasi.Oyun
 
         void UretimPaneli(YapiTuru t)
         {
-            var h = M.Hane(t); Canli(Not("", Stil.Yazi), () => $"Üretim hızı {M.UretimHizi(t):0.0} yük / saat" + (M.RayaYakin(t) ? R(" · raya yakın", Stil.Yesil) : R(" · raya uzak, vagonun %60'ı ulaşır", Acikk)));
+            var h = M.Hane(t); Canli(Not("", Stil.Yazi), () => $"Üretim hızı {M.UretimHizi(t):0.0} yük / saat" + (M.RayaYakin(t) ? RK(" · raya yakın", Stil.Yesil) : RK(" · raya uzak, vagonun %60'ı ulaşır", Acikk)));
             VagonSatiri("Trenden parça vagonu", VagonYuku.Parca, (int)t, "Üretimi hızlandırır");
             Baslik("ÜRET");
             int cesit = t == YapiTuru.Kisla ? 4 : 2;
@@ -245,7 +252,7 @@ namespace CepheArkasi.Oyun
             for (int i = 0; i < h.Sira.Count; i++)
             {
                 int q = i; var s = Stil.Sira(panelIc, Justify.SpaceBetween); string ad = t == YapiTuru.Kisla ? Askerler.Bilgi(M.Ayar.Millet, (Sinif)h.Sira[i].Tur).Ad : t == YapiTuru.TankFabrikasi ? Tanklar.Bilgi(M.Ayar.Millet, (TankTuru)h.Sira[i].Tur).Ad : h.Sira[i].Tur == 0 ? "Avcı uçağı" : "Bombardıman uçağı"; Stil.Yaz(s, $"{i + 1}. {ad}", 16f); Stil.Dugme(s, "İptal", () => { M.UretimIptal(t, q); Tik(); }, 13f);
-                if (i == 0) { Stil.Cubuk(panelIc, 8f, out var dolgu); dolgu.style.backgroundColor = Stil.Sari; guncel.Add(() => dolgu.style.width = Length.Percent(h.Sira.Count > 0 ? h.Sira[0].Oran * 100f : 0f)); }
+                if (i == 0) { Stil.Cubuk(panelIc, 11f, out var dolgu); dolgu.style.backgroundColor = new Color(0.68f, 0.44f, 0.10f); guncel.Add(() => dolgu.style.width = Length.Percent(h.Sira.Count > 0 ? h.Sira[0].Oran * 100f : 0f)); }
             }
             if (t == YapiTuru.UcakFabrikasi) { Baslik("UÇAKLAR"); Not($"{M.Filolar.Sum(f => f.Ucak)} avcı, {M.Bombacilar.Count} bombardıman uçağı. Avcıları yönetmek için havaalanına, bombalamak için bir cepheye tıkla."); return; }
             Baslik("ÇIKAN BİRLİK NEREYE GİTSİN?"); var y = Stil.Sira(panelIc); y.style.flexWrap = Wrap.Wrap; Stil.Dugme(y, "Yedekte beklesin", () => { h.Toplanma = -1; Tik(); }, 14f, h.Toplanma < 0 ? Stil.Kirmizi : (Color?)null);
@@ -266,7 +273,7 @@ namespace CepheArkasi.Oyun
         void DepoPaneli()
         {
             Not("Cephane ve nakliye kamyonları burada durur. Vurulursa yük bir saat durur.", Stil.Yazi); TopSatiri(Hedef.Depo); Canli(Not(""), () => $"Boş nakliye kamyonu {M.BosKamyon}/{M.Ayar.NakliyeKamyonu}"); OnarimSatiri(); Yedekler(true, true);
-            Baslik("CEPHENİN CEPHANESİ"); for (int i = 0; i < M.Bolgeler.Length; i++) { int q = i; Canli(Not(""), () => { if (q >= M.Bolgeler.Length) return ""; var b = M.Bolgeler[q]; float g = b.GerekenYuk(M.Ayar); return $"{b.Ad}: " + (g <= 0f ? "birlik yok" : R($"{b.GelenYuk:0.0}/{g:0.0} yük", b.Carpan >= 1f ? Stil.Yesil : Acikk)); }); }
+            Baslik("CEPHENİN CEPHANESİ"); for (int i = 0; i < M.Bolgeler.Length; i++) { int q = i; Canli(Not(""), () => { if (q >= M.Bolgeler.Length) return ""; var b = M.Bolgeler[q]; float g = b.GerekenYuk(M.Ayar); return $"{b.Ad}: " + (g <= 0f ? "birlik yok" : RK($"{b.GelenYuk:0.0}/{g:0.0} yük", b.Carpan >= 1f ? Stil.Yesil : Acikk)); }); }
         }
 
         void MeydanPaneli()
@@ -276,7 +283,7 @@ namespace CepheArkasi.Oyun
             if (M.Filolar.Count == 0) Not("Filon yok. Savaşta uçak fabrikası yeni avcı üretir."); if (seciliFilo >= M.Filolar.Count) seciliFilo = 0;
             for (int i = 0; i < M.Filolar.Count; i++)
             {
-                var f = M.Filolar[i]; int q = i; var u = new VisualElement(); u.style.backgroundColor = Stil.Acik; Stil.Kose(u, 5f); u.style.paddingLeft = u.style.paddingRight = 9f; u.style.paddingTop = u.style.paddingBottom = 7f; u.style.marginTop = 7f; panelIc.Add(u);
+                var f = M.Filolar[i]; int q = i; var u = new VisualElement(); u.AddToClassList("kagit"); Stil.Yuzey(u, "kart", 26, 0.75f); Stil.Bosluk(u, 17f, 13f); panelIc.Add(u);
                 Canli(Stil.Yaz(u, "", 16f, true), () => $"{q + 1}. filo · {f.Ucak} uçak · " + (f.Gorev == FiloGorevi.Yerde ? "yerde" : f.Gorev == FiloGorevi.Devriye ? "koruyor: " + Hedef.Ad(M, f.Hedef) : f.Gorev == FiloGorevi.Baskin ? "baskında" : $"bakımda {f.KalanSaat:0.0} saat"));
                 Stil.Yaz(u, "Şurayı korusun:", 13f, false, Stil.Soluk).style.marginTop = 4f; var s = Stil.Sira(u); s.style.flexWrap = Wrap.Wrap;
                 foreach (int h in new[] { Hedef.Maden, Hedef.Depo, Hedef.Kopru }.Concat(Enumerable.Range(0, M.Bolgeler.Length).Select(z => Hedef.Cephe + z))) { int hd = h; Stil.Dugme(s, h == Hedef.Maden ? "Maden" : Hedef.Ad(M, h), () => { if (!M.Devriye(q, hd)) Hata("Filo şu an görevlendirilemez"); else Tik(); }, 13f, f.Gorev == FiloGorevi.Devriye && f.Hedef == h ? Stil.Mavi : (Color?)null); }

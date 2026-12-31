@@ -35,6 +35,7 @@ namespace CepheArkasi.Oyun
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-yukle") >= 0) { for (int i = 0; i < 24; i++) { yield return SceneManager.LoadSceneAsync(Ayar.Haritalar[i % 4]); yield return new WaitForSecondsRealtime(i % 3 == 0 ? 0.2f : 2f); if (i % 5 == 4) { yield return SceneManager.LoadSceneAsync("AnaMenu"); yield return new WaitForSecondsRealtime(0.5f); } Yaz("yüklendi " + (i + 1)); } Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-film") >= 0) { yield return Film(0); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             StartCoroutine(YonDenetimi());
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-arayuz") >= 0) { yield return ArayuzTuru(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-yeni") >= 0) { for (int b = 0; b < 4; b++) yield return Yenilik(b); YonYaz(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hareket") >= 0) { for (int b = 0; b < 4; b++) yield return Hareket(b); YonYaz(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             for (int b = 0; b < 4; b++) yield return Bolum(b); YonYaz();
@@ -131,7 +132,7 @@ namespace CepheArkasi.Oyun
         IEnumerator DugmeyeBas(UIDocument d, string yazi, int sira = 0)
         {
             bool Gorunur(VisualElement q) { for (; q != null; q = q.parent) if (q.resolvedStyle.display == DisplayStyle.None) return false; return true; }
-            var b = d.rootVisualElement.Query<Button>().ToList().Where(q => q.text != null && q.text.StartsWith(yazi) && Gorunur(q) && q.worldBound.width > 1f).Skip(sira).FirstOrDefault();
+            var b = d.rootVisualElement.Query<Button>().ToList().Where(q => (string.IsNullOrEmpty(q.text) ? q.Q<Label>()?.text ?? "" : q.text).StartsWith(yazi, StringComparison.OrdinalIgnoreCase) && Gorunur(q) && q.worldBound.width > 1f).Skip(sira).FirstOrDefault();
             if (b == null) { Yaz("FARE düğme yok: " + yazi); yield break; }
             for (var p = b.parent; p != null; p = p.parent) if (p is ScrollView v) { v.ScrollTo(b); yield return null; yield return null; break; }
             Vector2 c = b.worldBound.center; float o = Screen.height / d.rootVisualElement.panel.visualTree.layout.height; yield return Tikla(new Vector2(c.x * o, Screen.height - c.y * o));
@@ -141,20 +142,20 @@ namespace CepheArkasi.Oyun
         {
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; foreach (var m in InputSystem.devices.OfType<Mouse>().ToArray()) InputSystem.DisableDevice(m);
             fare = InputSystem.AddDevice<Mouse>("SanalFare"); fare.MakeCurrent(); var d = ui.GetComponent<UIDocument>(); var c = Camera.main; var kam = c.GetComponent<CepheKamerasi>(); var og = o.Ogretici;
-            if (Oturum.OgreticiAcik) yield return DugmeyeBas(d, "Öğreticiyle başla"); else { yield return DugmeyeBas(d, "Öğreticiyi aç"); } if (!og.Acik) og.Basla(true); yield return new WaitForSecondsRealtime(0.6f); yield return Cek("ogretici_1");
+            if (Oturum.OgreticiAcik) yield return DugmeyeBas(d, "ÖĞRETİCİYLE BAŞLA"); else { yield return DugmeyeBas(d, "Öğreticiyi aç"); } if (!og.Acik) og.Basla(true); yield return new WaitForSecondsRealtime(0.6f); yield return Cek("ogretici_1");
             Vector2 E(Vector3 p) => c.WorldToScreenPoint(o.Zemin(p)); Vector3 my = o.Harita.yatak[0].V, f = new Vector3(-215f, 0f, -200f), s = new Vector3(-120f, 0f, -120f), kis = new Vector3(-160f, 0f, -262f);
             void Not(string m) => Yaz($"OGRETICI {m}: adım {og.Sira + 1}/{og.Toplam}");
             kam.Git(new Vector3(-180f, 0f, -190f), 560f); yield return new WaitForSecondsRealtime(1.6f); Not("kamera");
             IEnumerator Kurmaca(string ad, Vector3 p, YapiTuru t)
             {
-                if (!ui.InsaAcik) yield return DugmeyeBas(d, "İNŞA ET"); yield return DugmeyeBas(d, ad); kam.Git(new Vector3(-180f, 0f, -190f), 560f); yield return new WaitForSecondsRealtime(1.2f);
+                if (!ui.InsaAcik) yield return DugmeyeBas(d, "İNŞA ET"); yield return DugmeyeBas(d, ad); kam.Git(p + new Vector3(0f, 0f, -35f), 480f); yield return new WaitForSecondsRealtime(1.2f);
                 foreach (var k in new[] { Vector3.zero, new Vector3(20f, 0f, -20f), new Vector3(-25f, 0f, -10f), new Vector3(30f, 0f, 25f), new Vector3(-30f, 0f, 30f), new Vector3(55f, 0f, 0f), new Vector3(0f, 0f, 50f) }) { if (o.Mac.Bul(t) != null) break; if (o.Insaat.Arac == InsaatAraci.Yok) { if (!ui.InsaAcik) yield return DugmeyeBas(d, "İNŞA ET"); yield return new WaitForSecondsRealtime(0.4f); yield return DugmeyeBas(d, ad); } yield return Tikla(E(p + k)); if (o.Mac.Bul(t) == null) Yaz($"  {ad} {p + k:0} arac {o.Insaat.Arac} {o.Insaat.Aciklama}"); }
                 if (o.Mac.Bul(t) == null) { Yaz($"  {ad} başka yere kuruluyor"); Ara(o, t, o.Zemin(p), 160f, out _); o.Insaat.Sec(InsaatAraci.Yok); }
                 if (o.Mac.Bul(t) == null) Yaz($"FARE {ad} kurulamadı: {o.Insaat.Aciklama}"); yield return new WaitForSecondsRealtime(0.6f); Not(ad);
             }
             yield return Cek("ogretici_2"); yield return Kurmaca("Maden", my, YapiTuru.Maden); yield return Kurmaca("Fabrika", f, YapiTuru.Fabrika); yield return Kurmaca("İstasyon", s, YapiTuru.Istasyon);
             Vector3 fy = o.Zemin(o.Mac.Bul(YapiTuru.Fabrika).Yer.X, o.Mac.Bul(YapiTuru.Fabrika).Yer.Z), sy = o.Zemin(o.Mac.Bul(YapiTuru.Istasyon).Yer.X, o.Mac.Bul(YapiTuru.Istasyon).Yer.Z);
-            yield return DugmeyeBas(d, "Ray döşe"); kam.Git(new Vector3(-180f, 0f, -190f), 560f); yield return new WaitForSecondsRealtime(1.2f); yield return Tikla(E(my)); InputSystem.QueueStateEvent(fare, new MouseState { position = E(fy) }); yield return new WaitForSecondsRealtime(0.4f); yield return Cek("fare_onizleme"); yield return Tikla(E(fy));
+            yield return DugmeyeBas(d, "Ray döşe"); kam.Git(new Vector3(-262f, 0f, -225f), 620f); yield return new WaitForSecondsRealtime(1.2f); yield return Tikla(E(my)); InputSystem.QueueStateEvent(fare, new MouseState { position = E(fy) }); yield return new WaitForSecondsRealtime(0.4f); yield return Cek("fare_onizleme"); yield return Tikla(E(fy));
             yield return Tikla(E(fy)); yield return Tikla(E(sy)); yield return new WaitForSecondsRealtime(0.8f); if (!o.Mac.HatTamam) { Yaz("FARE hat yok: " + o.Insaat.Aciklama.Replace('\n', ' ')); Bagla(o, fy, sy); o.Insaat.Sec(InsaatAraci.Yok); yield return new WaitForSecondsRealtime(0.6f); } Not("ray");
             if (o.Insaat.Arac != InsaatAraci.Yok) o.Insaat.Sec(InsaatAraci.Yok); ui.InsaAc(false); yield return new WaitForSecondsRealtime(0.5f);
             IEnumerator SecTikla(Vector3 p) { kam.Git(p + new Vector3(0f, 0f, -20f), 480f); yield return new WaitForSecondsRealtime(1.4f); yield return Tikla(E(p)); yield return new WaitForSecondsRealtime(0.3f); }
@@ -231,6 +232,21 @@ namespace CepheArkasi.Oyun
             }
             // Çarpışma denetimi
             o.Hiz = 3f; int tb = 0, tn = 0; var tasit = o.GetComponent<Tasitlar>(); int er = 0, erIc = 0, ar = 0, arIc = 0; for (int i = 0; i < 60; i++) { yield return new WaitForSecondsRealtime(0.25f); tn += 6; { int bv = tasit.BinadaVagon(); tb += bv; if (bv > 0) Yaz($"  vagon değdi {tasit.DegenVagon}"); } foreach (var t in o.GetComponentsInChildren<Transform>()) { if (t.position.y < -50f || !t.gameObject.activeInHierarchy) continue; if (t.name == "asker") { er++; if (o.Engel.Dolu(t.position.x, t.position.z)) { erIc++; if (i == 30) Yaz($"  asker içeride {t.position:0} ev {o.Engel.Ev(t.position, 0f)} yapı {o.Engel.Yapida(t.position, 0f)} depo {(t.position - o.Harita.depo.V).magnitude:0}"); } } else if (t.name.StartsWith(o.Dost.kamyon.name) || t.name.StartsWith(o.Dost.tank.name) || t.name.StartsWith(o.Dusman.tank.name) || t.name.StartsWith(o.Dusman.kamyon.name)) { if (t.parent != null && t.parent.name.StartsWith(t.name.Split('_')[0]) ) continue; ar++; if (o.Engel.Dolu(t.position.x, t.position.z)) { arIc++; if (arIc < 6) Yaz($"  içeride {t.name} {t.position:0}"); } } } } Yaz($"{ad} CARPISMA asker {erIc}/{er} araç {arIc}/{ar} vagon {tb}/{tn}"); o.Hiz = 1f;
+        }
+
+        /// <summary>Arayüzün her ekranı: brifing, paneller, inşaat çubuğu, savaş, uyarı, sonuç.</summary>
+        IEnumerator ArayuzTuru()
+        {
+            foreach (int b in new[] { 0, 2, 3 })
+            {
+                string ad = Ayar.Haritalar[b]; yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2.5f); yield return Cek($"a{b}_00brifing"); var o = FindAnyObjectByType<OyunYoneticisi>(); var ui = o.GetComponent<OyunArayuzu>(); var d = o.GetComponent<UIDocument>(); var kam = Camera.main.GetComponent<CepheKamerasi>();
+                if (b == 0) { yield return FareDenemesi(o, ui); yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2f); o = FindAnyObjectByType<OyunYoneticisi>(); ui = o.GetComponent<OyunArayuzu>(); d = o.GetComponent<UIDocument>(); kam = Camera.main.GetComponent<CepheKamerasi>(); } ui.BrifingKapat(); var m = o.Mac;
+                ui.InsaAc(true); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_01insa"); ui.InsaAc(false); Kur(o); int e = HedefZ(o); o.Secim.Sec(SecimTuru.Bolge, e); kam.Git(o.HedefYeri(e), 520f); ui.YanAc("rapor"); yield return new WaitForSecondsRealtime(3f); yield return Cek($"a{b}_02cephe");
+                foreach (YapiTuru t in new[] { YapiTuru.Kisla, YapiTuru.TankFabrikasi, YapiTuru.Fabrika }) if (m.Bul(t) != null) { if (Mac.UretimBinasi(t)) { m.UretimEkle(t, 0); m.UretimEkle(t, 1); } o.Secim.Sec(SecimTuru.Yapi, (int)t); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_03{t}"); }
+                o.Secim.Sec(SecimTuru.Meydan); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_04meydan"); ui.YanKapat(); o.Secim.Temizle(); m.SavasiBaslat(); yield return Hizli(o, 1.6f); o.Secim.Sec(SecimTuru.Bolge, e); ui.Uyar("Bu cephe dolu"); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_05savas"); ui.YanAc("gunluk"); o.Secim.Temizle(); kam.Git(new Vector3(0f, 0f, -20f), 900f); yield return new WaitForSecondsRealtime(3.2f); yield return Cek($"a{b}_06genis");
+                typeof(Mac).GetProperty("Durum").SetValue(m, b == 0 ? MacDurumu.Kazanildi : MacDurumu.Kaybedildi); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"a{b}_07sonuc");
+            }
+            Oturum.DenemeAcik = 2; yield return SceneManager.LoadSceneAsync("AnaMenu"); yield return new WaitForSecondsRealtime(1.5f); yield return Cek("a9_menu");
         }
 
         /// <summary>Gemiler, deniz, çukurlar, gemiye binme-inme ve inşaat görüntüleri.</summary>
