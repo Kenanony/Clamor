@@ -70,7 +70,7 @@ namespace CepheArkasi.Oyun
             Coz(); sira++; bekle = 0.35f;
             // Oyuncunun kendiliğinden yaptığı adımlar atlanır.
             while (sira < adimlar.Count && adimlar[sira].Bitti != null && adimlar[sira].Bitti()) sira++;
-            if (sira >= adimlar.Count) { Oturum.OgreticiAcik = false; Kapat(); u.Uyar("Öğretici bitti. Ana menüden yeniden açabilirsin."); return; }
+            if (sira >= adimlar.Count) { Oturum.OgreticiAcik = false; Basarimlar.Ver("ogretici"); Kapat(); u.Uyar("Öğretici bitti. Ana menüden yeniden açabilirsin."); return; }
             var a = adimlar[sira]; sayac.text = $"ÖĞRETİCİ  {sira + 1}/{adimlar.Count}"; baslik.text = a.Baslik; metin.text = a.Metin; Stil.Goster(devam, a.Devam); nakilBas = M.Nakiller.Count; o.Ses?.Cal("uretildi", 0.4f);
             if (a.Savasta) { eskiHiz = Mathf.Max(1f, o.Hiz); o.Hiz = 0f; durdurdu = true; }
             if (a.Uzaklik > 0f && a.Yer != null && a.Yer() is Vector3 y) Camera.main.GetComponent<CepheKamerasi>().Git(y, a.Uzaklik);
@@ -78,7 +78,7 @@ namespace CepheArkasi.Oyun
 
         void Update()
         {
-            if (!acik) return; bool bitti = M.Durum == MacDurumu.Kazanildi || M.Durum == MacDurumu.Kaybedildi; if (bitti || sira >= adimlar.Count) { Kapat(); return; }
+            if (!acik || Pencere.Acik) return; bool bitti = M.Durum == MacDurumu.Kazanildi || M.Durum == MacDurumu.Kaybedildi; if (bitti || sira >= adimlar.Count) { Kapat(); return; }
             kutu.style.bottom = u.InsaAcik ? 218f : 76f;   // inşaat çubuğunu örtmesin
             var a = adimlar[sira]; if (a.Bitti != null && a.Bitti()) { bekle -= Time.unscaledDeltaTime; if (bekle <= 0f) { Ilerle(); return; } }
             var d = a.Dugme?.Invoke(); bool dv = d != null && d.panel != null && d.resolvedStyle.display != DisplayStyle.None; Stil.Goster(cerceve, dv); float nabiz = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 5f);

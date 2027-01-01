@@ -244,9 +244,29 @@ namespace CepheArkasi.Oyun
                 ui.InsaAc(true); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_01insa"); ui.InsaAc(false); Kur(o); int e = HedefZ(o); o.Secim.Sec(SecimTuru.Bolge, e); kam.Git(o.HedefYeri(e), 520f); ui.YanAc("rapor"); yield return new WaitForSecondsRealtime(3f); yield return Cek($"a{b}_02cephe");
                 foreach (YapiTuru t in new[] { YapiTuru.Kisla, YapiTuru.TankFabrikasi, YapiTuru.Fabrika }) if (m.Bul(t) != null) { if (Mac.UretimBinasi(t)) { m.UretimEkle(t, 0); m.UretimEkle(t, 1); } o.Secim.Sec(SecimTuru.Yapi, (int)t); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_03{t}"); }
                 o.Secim.Sec(SecimTuru.Meydan); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_04meydan"); ui.YanKapat(); o.Secim.Temizle(); m.SavasiBaslat(); yield return Hizli(o, 1.6f); o.Secim.Sec(SecimTuru.Bolge, e); ui.Uyar("Bu cephe dolu"); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_05savas"); ui.YanAc("gunluk"); o.Secim.Temizle(); kam.Git(new Vector3(0f, 0f, -20f), 900f); yield return new WaitForSecondsRealtime(3.2f); yield return Cek($"a{b}_06genis");
-                typeof(Mac).GetProperty("Durum").SetValue(m, b == 0 ? MacDurumu.Kazanildi : MacDurumu.Kaybedildi); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"a{b}_07sonuc");
+                typeof(Mac).GetProperty("Durum").SetValue(m, b == 0 ? MacDurumu.Kazanildi : MacDurumu.Kaybedildi); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"a{b}_07sonuc"); Yaz($"BASARIM {ad}: " + string.Join(",", BasarimTakip.Hepsi.Where(q => Basarimlar.Var(q.Kod)).Select(q => q.Kod)));
             }
-            Oturum.DenemeAcik = 2; yield return SceneManager.LoadSceneAsync("AnaMenu"); yield return new WaitForSecondsRealtime(1.5f); yield return Cek("a9_menu");
+            Yaz("BASARIM " + string.Join(",", BasarimTakip.Hepsi.Where(q => Basarimlar.Var(q.Kod)).Select(q => q.Kod)));
+            Oturum.DenemeAcik = 2; yield return SceneManager.LoadSceneAsync("AnaMenu"); yield return new WaitForSecondsRealtime(1.5f); yield return Cek("a9_menu"); yield return AyarTuru(FindAnyObjectByType<AnaMenu>().GetComponent<UIDocument>(), "a9", false);
+            yield return SceneManager.LoadSceneAsync("sedan"); yield return new WaitForSecondsRealtime(2f); var o2 = FindAnyObjectByType<OyunYoneticisi>(); var u2 = o2.GetComponent<OyunArayuzu>(); u2.BrifingKapat(); Kur(o2); o2.Mac.SavasiBaslat(); yield return new WaitForSecondsRealtime(1f); o2.Secim.Sec(SecimTuru.Depo); yield return null; yield return null; yield return Esc(); Yaz($"ESC seçimi bıraktı: {o2.Secim.Tur == SecimTuru.Yok} menü kapalı: {!Pencere.Acik}");
+            yield return AyarTuru(u2.GetComponent<UIDocument>(), "a8", true);
+        }
+
+        Keyboard tus;
+        IEnumerator Esc() { if (tus == null) { foreach (var q in InputSystem.devices.OfType<Keyboard>().ToArray()) InputSystem.DisableDevice(q); tus = InputSystem.AddDevice<Keyboard>("SanalTus"); } tus.MakeCurrent(); InputSystem.QueueStateEvent(tus, new KeyboardState(Key.Escape)); yield return null; yield return null; InputSystem.QueueStateEvent(tus, new KeyboardState()); yield return null; yield return null; yield return new WaitForSecondsRealtime(0.4f); }
+
+        /// <summary>Esc ile ayarları açar, sanal fareyle sekmeleri ve seçenekleri dener.</summary>
+        IEnumerator AyarTuru(UIDocument d, string on, bool oyunda)
+        {
+            foreach (var q in InputSystem.devices.OfType<Mouse>().ToArray()) InputSystem.DisableDevice(q); fare = InputSystem.AddDevice<Mouse>("SanalFare2"); fare.MakeCurrent(); var o = FindAnyObjectByType<OyunYoneticisi>(); float st = o != null ? o.Mac.Saat : 0f;
+            yield return Esc(); Yaz($"ESC {on} ayar açık: {Pencere.Acik}"); st = o != null ? o.Mac.Saat : 0f; yield return DugmeyeBas(d, "GRAFİK"); yield return new WaitForSecondsRealtime(0.4f); yield return Cek(on + "_ayar1grafik");
+            yield return DugmeyeBas(d, "Düşük"); Yaz($"AYAR düşük: {GoruntuAyari.Seviye} ölçek {GoruntuAyari.Olcek} ortam {GoruntuAyari.OrtamGolgesi}"); yield return DugmeyeBas(d, "%70"); Yaz($"AYAR özel: {GoruntuAyari.Seviye} ölçek {GoruntuAyari.Olcek}"); yield return Cek(on + "_ayar2dusuk"); yield return DugmeyeBas(d, "Varsayılana"); Yaz($"AYAR varsayılan: {GoruntuAyari.Seviye}");
+            yield return DugmeyeBas(d, "EKRAN"); yield return new WaitForSecondsRealtime(0.3f); yield return Cek(on + "_ayar3ekran"); Yaz("AYAR boyutlar: " + string.Join(" ", EkranAyari.Boyutlar));
+            if (!oyunda) { yield return DugmeyeBas(d, "Pencere"); yield return new WaitForSecondsRealtime(1f); Yaz($"AYAR pencere {Screen.width}x{Screen.height} {Screen.fullScreenMode}"); yield return DugmeyeBas(d, "1280 × 720"); yield return new WaitForSecondsRealtime(1f); Yaz($"AYAR 720 {Screen.width}x{Screen.height} {Screen.fullScreenMode}"); yield return Cek(on + "_ayar4_720"); yield return DugmeyeBas(d, "Tam ekran"); yield return new WaitForSecondsRealtime(1.5f); Yaz($"AYAR tam {Screen.width}x{Screen.height} {Screen.fullScreenMode}"); yield return Cek(on + "_ayar5tam"); Screen.SetResolution(1920, 1080, FullScreenMode.Windowed); yield return new WaitForSecondsRealtime(1f); }
+            yield return DugmeyeBas(d, "SES"); yield return new WaitForSecondsRealtime(0.3f); var s = d.rootVisualElement.Query<Slider>().ToList(); if (s.Count == 3) { s[0].value = 0.5f; s[1].value = 0.25f; yield return null; } Yaz($"AYAR ses {s.Count} {AudioListener.volume:0.00} müzik {SesAyari.Muzik:0.00}"); yield return Cek(on + "_ayar6ses"); SesAyari.Varsayilan();
+            if (o != null) Yaz($"AYAR savaş bekledi: {Mathf.Abs(o.Mac.Saat - st) < 0.001f} saat {o.Mac.Saat:0.00}"); yield return Esc(); Yaz($"ESC {on} kapandı: {!Pencere.Acik}"); if (o != null) { yield return new WaitForSecondsRealtime(1f); Yaz($"AYAR savaş sürdü: {o.Mac.Saat > st}"); }
+            if (!oyunda) { yield return DugmeyeBas(d, "BAŞARIMLAR"); yield return new WaitForSecondsRealtime(0.5f); yield return Cek(on + "_basarim"); Yaz($"BASARIM sayfa {Pencere.Acik} sayı {Basarimlar.Sayi}"); yield return Esc(); }
+            InputSystem.RemoveDevice(fare);
         }
 
         /// <summary>Gemiler, deniz, çukurlar, gemiye binme-inme ve inşaat görüntüleri.</summary>

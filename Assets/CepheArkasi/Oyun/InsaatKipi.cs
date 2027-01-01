@@ -81,7 +81,7 @@ namespace CepheArkasi.Oyun
         {
             Esitle(); Canlandir(); var kam = Camera.main; if (kam != null) foreach (var r in raylar.Values) r.UzakGoster(kam.transform.position);
             var m = o.Mac;
-            if (Arac == InsaatAraci.Yok) return;
+            if (Arac == InsaatAraci.Yok || Pencere.Acik) return;
             if (m.Durum == MacDurumu.Kazanildi || m.Durum == MacDurumu.Kaybedildi) { Sec(InsaatAraci.Yok); return; }
             var k = Keyboard.current; var f = Mouse.current;
             if (k != null && k.escapeKey.wasPressedThisFrame || f != null && f.rightButton.wasPressedThisFrame)

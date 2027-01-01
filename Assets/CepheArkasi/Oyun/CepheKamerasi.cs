@@ -22,7 +22,7 @@ namespace CepheArkasi.Oyun
             float dt = Time.unscaledDeltaTime;
             Vector2 h = Vector2.zero;
             var k = Keyboard.current;
-            if (k != null)
+            if (k != null && !Pencere.Acik)
             {
                 if (k.wKey.isPressed || k.upArrowKey.isPressed) h.y += 1f;
                 if (k.sKey.isPressed || k.downArrowKey.isPressed) h.y -= 1f;
@@ -31,7 +31,7 @@ namespace CepheArkasi.Oyun
             }
             h *= 0.55f * mesafe * dt;
             var f = Mouse.current;
-            if (f != null && Application.isFocused)
+            if (f != null && Application.isFocused && !Pencere.Acik)
             {
                 if (f.middleButton.isPressed) h -= f.delta.ReadValue() * mesafe * 0.00042f;
                 float t = f.scroll.ReadValue().y;

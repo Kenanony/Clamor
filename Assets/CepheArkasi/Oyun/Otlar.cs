@@ -46,7 +46,7 @@ namespace CepheArkasi.Oyun
         void LateUpdate()
         {
             if (kirli) { kirli = false; temiz.SetPixels32(boya); temiz.Apply(false); }
-            int sv = GoruntuAyari.Seviye; if (sv == 0 || o == null || o.ot == null) return; var c = Camera.main; if (c == null) return; if (k == null) k = c.GetComponent<CepheKamerasi>();
+            int sv = GoruntuAyari.Ayrinti; if (sv == 0 || o == null || o.ot == null) return; var c = Camera.main; if (c == null) return; if (k == null) k = c.GetComponent<CepheKamerasi>();
             // Bakılan yer: ekranın alt-orta kısmının araziye değdiği nokta.
             var isin = c.ViewportPointToRay(new Vector3(0.5f, 0.42f, 0f)); float u = isin.direction.y < -0.02f ? Mathf.Min((c.transform.position.y - 6f) / -isin.direction.y, 260f) : 120f; float uzak = u; if (c.transform.position.y > 330f) return;
             Vector3 m = isin.origin + isin.direction * (u * 0.92f); float aralik = uzak < 120f ? 0.36f : uzak < 190f ? 0.5f : uzak < 290f ? 0.72f : 1.05f; int yari = sv == 2 ? 230 : 140;

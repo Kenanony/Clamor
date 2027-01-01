@@ -54,6 +54,7 @@ namespace CepheArkasi.Core
         /// <summary>Hedef, koruma (0-2), vurulan güç oranı.</summary>
         public event Action<int, int, float> DalgaVurdu;
         public event Action<int> DusmanDeposuVuruldu;
+        public event Action DalgaPuskurtuldu;
 
         int kalanDalga;
         float dalgaSaati;
@@ -339,7 +340,7 @@ namespace CepheArkasi.Core
             }
             float hasar = k <= 0 ? 1f : k == 1 ? 0.5f : 0f;
             string ad = Hedef.Ad(this, d.Hedef);
-            if (hasar <= 0f) Bildir(ad + ": bombardıman püskürtüldü");
+            if (hasar <= 0f) { Bildir(ad + ": bombardıman püskürtüldü"); DalgaPuskurtuldu?.Invoke(); }
             else if (d.Hedef == Hedef.Maden) { MadenKapaliSaat = 2f * hasar; Bildir("Maden vuruldu, kömür kesildi"); }
             else if (d.Hedef == Hedef.Depo) { if (hasar >= 1f) DepoKapaliSaat = 1f; else DepoYarimSaat = 1f; Bildir("Depo vuruldu, yük yanıyor"); }
             else if (d.Hedef == Hedef.Kopru) RayiVur(hasar);

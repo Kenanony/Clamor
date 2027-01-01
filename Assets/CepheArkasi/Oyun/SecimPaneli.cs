@@ -87,7 +87,7 @@ namespace CepheArkasi.Oyun
             var k = new GameObject("Resim").AddComponent<Camera>(); k.enabled = false; k.cullingMask = 1 << 31; k.clearFlags = CameraClearFlags.SolidColor; k.backgroundColor = new Color(0f, 0f, 0f, 0f); k.fieldOfView = 24f; k.nearClipPlane = 0.5f; k.farClipPlane = 80f; float u = s.extents.magnitude * (s.extents.y < s.extents.x * 0.45f ? 2.5f : 2.9f);
             k.transform.position = s.center + new Vector3(0f, s.extents.y < s.extents.x * 0.45f ? 0.55f : 0.30f, -1f).normalized * u; k.transform.LookAt(s.center); k.targetTexture = rt; k.Render(); k.targetTexture = null; g.SetActive(false); Destroy(g); Destroy(k.gameObject); return rt;
         }
-        void OnDestroy() { foreach (var r in resimler.Values) if (r != null) r.Release(); }
+        void OnDestroy() { Pencere.Kapat(); foreach (var r in resimler.Values) if (r != null) r.Release(); }
 
         // ---------------- Cephe ----------------
 

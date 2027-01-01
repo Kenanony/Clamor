@@ -10,7 +10,9 @@ namespace CepheArkasi.Oyun
         public Varliklar varliklar; public Texture2D[] resimler;
         VisualElement kok;
 
-        void Start() { kok = GetComponent<UIDocument>().rootVisualElement; Kur(); }
+        void Start() { kok = GetComponent<UIDocument>().rootVisualElement; Basarimlar.Denetle(); Kur(); Basarimlar.BildirimKur(kok, () => GetComponent<Ses>()?.Cal("uretildi", 0.6f)); }
+
+        void Update() { var k = UnityEngine.InputSystem.Keyboard.current; if (k == null || !k.escapeKey.wasPressedThisFrame) return; if (Pencere.Acik) { Pencere.Kapat(); Kur(); } else AyarMenusu.Ac(kok); }
 
         void Kur()
         {
@@ -37,10 +39,8 @@ namespace CepheArkasi.Oyun
             void Bolme(string m, string simge) { var i = Stil.Simge(z, simge, 24f, Stil.Sari); i.style.marginLeft = 26f; i.style.marginRight = 8f; Stil.Bas(z, m, 18f, Stil.Soluk).style.marginRight = 8f; }
             Bolme("ZORLUK", "yildiz"); z[0].style.marginLeft = 0f;
             foreach (Zorluk w in new[] { Zorluk.Kolay, Zorluk.Normal, Zorluk.Zor }) { var q = w; Stil.Dugme(z, w.ToString(), () => { Oturum.Zorluk = q; Kur(); }, 18f, Oturum.Zorluk == w ? Stil.Kirmizi : (Color?)null).style.height = 42f; }
-            Bolme("GRAFİK", "grafik"); for (int i = 0; i < 3; i++) { int q = i; Stil.Dugme(z, GoruntuAyari.Adlar[i], () => { GoruntuAyari.Seviye = q; Kur(); }, 18f, GoruntuAyari.Seviye == i ? Stil.Kirmizi : (Color?)null).style.height = 42f; }
             Bolme("ÖĞRETİCİ", "ogretici"); Stil.Dugme(z, Oturum.OgreticiAcik ? "Açık" : "Kapalı", () => { Oturum.OgreticiAcik = !Oturum.OgreticiAcik; Kur(); }, 18f, Oturum.OgreticiAcik ? Stil.Kirmizi : (Color?)null).style.height = 42f;
-            Bolme("SES", "ses"); var ses = new Slider(0f, 1f) { value = PlayerPrefs.GetFloat("clamor_ses", 0.8f) }; ses.AddToClassList("ses"); ses.style.width = 190f; ses.style.marginTop = 10f; ses.RegisterValueChangedCallback(e => { AudioListener.volume = e.newValue; PlayerPrefs.SetFloat("clamor_ses", e.newValue); }); z.Add(ses);
-            var bosluk = new VisualElement(); bosluk.style.flexGrow = 1f; z.Add(bosluk); Stil.Dugme(z, "ÇIKIŞ", Application.Quit, 20f, null, null, "menu").style.height = 46f;
+            var bosluk = new VisualElement(); bosluk.style.flexGrow = 1f; z.Add(bosluk); Stil.Dugme(z, $"BAŞARIMLAR  {Basarimlar.Sayi}/{BasarimTakip.Hepsi.Length}", () => Basarimlar.Sayfa(kok), 20f, null, null, "madalya").style.height = 46f; Stil.Dugme(z, "AYARLAR", () => AyarMenusu.Ac(kok), 20f, null, null, "ayar").style.height = 46f; Stil.Dugme(z, "ÇIKIŞ", Application.Quit, 20f, null, null, "menu").style.height = 46f;
         }
     }
 }

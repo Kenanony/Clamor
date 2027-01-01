@@ -134,5 +134,30 @@ namespace CepheArkasi.Testler
             for (int t = 0; t < 60 && m.Durum != MacDurumu.Kazanildi && m.Durum != MacDurumu.Kaybedildi; t++) { if (m.Durum == MacDurumu.IkinciHatPlanlama) { for (int i = 0; i < 9; i++) m.BirlikEkle(i % m.Bolgeler.Length); m.SavasiBaslat(); } Ilerlet(m, 1f); }
             Assert.IsTrue(m.Durum == MacDurumu.Kazanildi || m.Durum == MacDurumu.Kaybedildi, m.Durum.ToString());
         }
+
+        static System.Collections.Generic.List<string> Izle(Mac m, int b, out BasarimTakip t) { var l = new System.Collections.Generic.List<string>(); t = new BasarimTakip(m, b); t.Kazanildi += l.Add; return l; }
+        static void Bitir(Mac m, MacDurumu d) => typeof(Mac).GetProperty("Durum").SetValue(m, d);
+
+        [Test] public void Basarim_hat_kurulunca_bir_kez_verilir() { var m = Kur(); var l = Izle(m, 0, out var t); t.Denetle(); t.Denetle(); Assert.AreEqual(1, l.Count(q => q == "tren")); CollectionAssert.DoesNotContain(l, "zafer"); }
+
+        [Test] public void Basarim_yenilgide_zafer_vermez() { var m = Kur(); var l = Izle(m, 0, out var t); Bitir(m, MacDurumu.Kaybedildi); t.Denetle(); Bitir(m, MacDurumu.Kazanildi); t.Denetle(); CollectionAssert.DoesNotContain(l, "zafer"); CollectionAssert.DoesNotContain(l, "meuse"); }
+
+        [Test] public void Basarim_sedan_cekilmeden_kazanilir()
+        {
+            var m = Kur(); var l = Izle(m, 0, out var t); Bitir(m, MacDurumu.Kazanildi); t.Denetle(); CollectionAssert.IsSubsetOf(new[] { "zafer", "meuse", "soluksuz" }, l); CollectionAssert.DoesNotContain(l, "zor"); CollectionAssert.DoesNotContain(l, "baskin");
+            m = Kur(); l = Izle(m, 0, out t); m.BirlikEkle(0); m.SavasiBaslat(); m.DurdurmayiDegistir(); m.Ilerlet(3f); m.DurdurmayiDegistir(); Assert.IsTrue(m.GeriCekil()); Bitir(m, MacDurumu.Kazanildi); t.Denetle(); CollectionAssert.Contains(l, "zafer"); CollectionAssert.DoesNotContain(l, "meuse"); CollectionAssert.DoesNotContain(l, "soluksuz");
+        }
+
+        [Test] public void Basarim_kerc_gemilere_donmeden_kazanilir()
+        {
+            foreach (bool don in new[] { false, true }) { var m = Kur(2); var l = Izle(m, 2, out var t); m.BirlikEkle(0); m.SavasiBaslat(); if (don) Assert.IsTrue(m.GeriCekil()); Bitir(m, MacDurumu.Kazanildi); t.Denetle(); Assert.AreEqual(!don, l.Contains("donusyok")); }
+        }
+
+        [Test] public void Basarim_kanal_koprusu_ister()
+        {
+            foreach (bool kopru in new[] { false, true }) { var m = Kur(1, false); m.YapiKur(YapiTuru.Maden, Yatak); m.YapiKur(YapiTuru.Fabrika, Fabrika); m.YapiKur(YapiTuru.Istasyon, Istasyon); m.RayDose(Yatak, Fabrika, 100f, 0f); Assert.IsTrue(m.RayDose(Fabrika, Istasyon, 200f, kopru ? 20f : 0f)); var l = Izle(m, 1, out var t); Bitir(m, MacDurumu.Kazanildi); t.Denetle(); Assert.AreEqual(kopru, l.Contains("kanal")); }
+        }
+
+        [Test] public void Basarim_kodlari_tek_ve_dolu() { Assert.AreEqual(BasarimTakip.Hepsi.Length, BasarimTakip.Hepsi.Select(q => q.Kod).Distinct().Count()); foreach (var b in BasarimTakip.Hepsi) { Assert.IsNotEmpty(b.Ad); Assert.IsNotEmpty(b.Aciklama); Assert.IsNotEmpty(b.Simge); } }
     }
 }

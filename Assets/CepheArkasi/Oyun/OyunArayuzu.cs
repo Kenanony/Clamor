@@ -36,8 +36,13 @@ namespace CepheArkasi.Oyun
             UstCubuk(); AltCubuk(); YanKutu(); PanelKur();
             imlec = Stil.Yaz(kok, "", 16f, true); var s = imlec.style; s.position = Position.Absolute; Stil.Yuzey(imlec, "celik_koyu", 14, 0.7f); Stil.Bosluk(imlec, 13f, 7f);
             ipucu = Stil.Yaz(kok, "", 15f); ipucu.AddToClassList("kagit"); s = ipucu.style; s.position = Position.Absolute; s.maxWidth = 390f; s.color = Stil.Ton(ipucu, Stil.Yazi); Stil.Yuzey(ipucu, "kart", 26, 0.75f); Stil.Bosluk(ipucu, 18f, 14f); Stil.Goster(ipucu, false);
-            Brifing(); Yenile();
+            Brifing(); Yenile(); Basarimlar.BildirimKur(kok, () => o.Ses?.Cal("uretildi", 0.6f));
         }
+
+        public void AyarAc() => AyarMenusu.Ac(kok, () => Sahne.Ac("AnaMenu"));
+        /// <summary>Esc önce elde olanı bırakır: araç, seçim, yan kutu, inşaat çubuğu. Hiçbiri yoksa ayarlar açılır.</summary>
+        bool EscBos => o.Insaat.Arac == InsaatAraci.Yok && S.Tur == SecimTuru.Yok && S.Tasinan == null; bool escBosOnce = true;
+        void EscTusu() { if (Pencere.Acik) Pencere.Kapat(); else if (!escBosOnce) return; else if (yanTur != "") YanKapat(); else if (InsaAcik) InsaAc(false); else AyarAc(); }
 
         // ---------------- Kurulum ----------------
 
@@ -56,7 +61,7 @@ namespace CepheArkasi.Oyun
             durdur = Stil.Dugme(u, "Durdur", () => { M.DurdurmayiDegistir(); Tik(); }, 17f, null, "Boşluk tuşu", "durdur");
             cekil = Stil.Dugme(u, "Geri çekil", () => { if (M.GeriCekil()) Tik(); }, 17f, Stil.Mavi, "Maç başına bir kez: birliklerinin dörtte üçüyle ikinci hatta geçersin, savaş durur ve yeniden dizilirsin", "cekil");
             hizliCekil = Stil.Dugme(u, "Hızlı çekil", () => { string e = M.HizliHatEngeli; if (e != null || !M.HizliHatCekil()) Hata(e); else { S.Temizle(); Tik(); } }, 17f, Stil.Kirmizi, "Aynı çekilme hakkıyla: bütün cephe savaş durmadan ikinci hatta koşar, birliklerin %85'i kurtulur ve kendiliğinden yerleşir", "kos");
-            var mn = Stil.Dugme(u, "Menü", () => Sahne.Ac("AnaMenu"), 17f, null, null, "menu"); foreach (var x in new[] { hiz, durdur, cekil, hizliCekil, mn }) { x.style.height = 46f; x.style.flexShrink = 0f; }
+            var mn = Stil.Dugme(u, "Menü", () => AyarAc(), 17f, null, "Ayarlar ve ana menü (Esc)", "ayar"); foreach (var x in new[] { hiz, durdur, cekil, hizliCekil, mn }) { x.style.height = 46f; x.style.flexShrink = 0f; }
             tahminKutusu = Stil.Kart(kok, 6f); tahminKutusu.style.position = Position.Absolute; tahminKutusu.style.top = 76f; tahminKutusu.style.left = 12f; tahminKutusu.style.flexDirection = FlexDirection.Row; tahminKutusu.style.alignItems = Align.Center; Stil.Daktilo(tahminKutusu, "Hava tahminin: ", 15f);
             foreach (HavaDurumu h in new[] { HavaDurumu.Acik, HavaDurumu.Yagmur, HavaDurumu.Sis, HavaDurumu.Firtina }) { var q = h; Stil.Dugme(tahminKutusu, Mac.HavaAdi(h), () => { M.HavaTahminEt(q); Tik(); }, 14f, null, "Haritadaki işaretleri oku: kendi tahminin yanılma payını %30'dan %20'ye indirir", HavaSimgesi(h)); }
             var orta = new VisualElement(); orta.pickingMode = PickingMode.Ignore; orta.style.position = Position.Absolute; orta.style.top = 82f; orta.style.left = 460f; orta.style.right = 500f; orta.style.alignItems = Align.Center; kok.Add(orta);
@@ -182,12 +187,13 @@ namespace CepheArkasi.Oyun
                 ipucu.text = ib.tooltip; ipucu.BringToFront(); var w = ib.worldBound; float bw = ipucu.resolvedStyle.width, bh = ipucu.resolvedStyle.height, kw = kok.resolvedStyle.width, kh = kok.resolvedStyle.height; if (float.IsNaN(bw)) { bw = 380f; bh = 60f; }
                 bool panelde = panel.worldBound.Contains(w.center); ipucu.style.left = Mathf.Clamp(panelde ? panel.worldBound.xMin - bw - 8f : w.xMax + 10f + bw > kw ? w.xMin - bw - 10f : w.xMax + 10f, 4f, Mathf.Max(4f, kw - bw - 4f)); ipucu.style.top = Mathf.Clamp(w.yMin - (w.yMin > kh * 0.8f ? bh + 6f : 0f), 4f, Mathf.Max(4f, kh - bh - 4f));
             }
-            var k = Keyboard.current; if (k != null && k.spaceKey.wasPressedThisFrame && M.Durum == MacDurumu.Savas) M.DurdurmayiDegistir();
+            var k = Keyboard.current; if (k != null && k.escapeKey.wasPressedThisFrame) EscTusu(); if (k != null && !Pencere.Acik && k.spaceKey.wasPressedThisFrame && M.Durum == MacDurumu.Savas) M.DurdurmayiDegistir();
             yenile -= Time.unscaledDeltaTime; if (yenile <= 0f) { yenile = 0.12f; Yenile(); }
         }
 
         void LateUpdate()
         {
+            escBosOnce = EscBos;
             var c = Camera.main; if (c == null || kok.panel == null) return; float gen = kok.resolvedStyle.width, yuk = kok.resolvedStyle.height;
             for (int i = 0; i < etiketler.Count; i++)
             {

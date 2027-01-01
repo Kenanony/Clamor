@@ -73,7 +73,7 @@ namespace CepheArkasi.Oyun
 
         void Update()
         {
-            UstYazi = ""; ust.enabled = false;
+            UstYazi = ""; ust.enabled = false; if (Pencere.Acik) return;
             var f = Mouse.current; var k = Keyboard.current; bool bitti = o.Mac.Durum == MacDurumu.Kazanildi || o.Mac.Durum == MacDurumu.Kaybedildi;
             if (o.Insaat.Arac != InsaatAraci.Yok || bitti) { if (Tur != SecimTuru.Yok) { Tur = SecimTuru.Yok; No++; } halka.enabled = false; return; }
             if (Tur == SecimTuru.Yapi && o.Mac.Bul((YapiTuru)Sira) == null || Tur == SecimTuru.Tren && !tasit.TrenVar || Tur == SecimTuru.Bolge && Sira >= o.Mac.Bolgeler.Length) { Tur = SecimTuru.Yok; No++; }

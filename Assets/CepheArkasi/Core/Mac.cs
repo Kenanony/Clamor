@@ -38,6 +38,8 @@ namespace CepheArkasi.Core
 
         public bool CekilmeHakki { get; private set; } = true;
         public bool IkinciHat { get; private set; }
+        /// <summary>Maç karşı taarruzla, düşman deposu alınarak kazanıldı.</summary>
+        public bool DepoAlindi { get; private set; }
         public int YerlesecekBirlik { get; private set; }
 
         /// <summary>Oyuncuya gösterilecek kısa olaylar.</summary>
@@ -479,7 +481,7 @@ namespace CepheArkasi.Core
                 if (b.ItmeIlerleme >= 1f)
                 {
                     b.ItmeIlerleme = 0f;
-                    if (b.Itme == ItmeAsamasi.DusmanDeposu) { Durum = MacDurumu.Kazanildi; Bildir("Düşman deposu alındı, ikinci saldırı önlendi"); return; }
+                    if (b.Itme == ItmeAsamasi.DusmanDeposu) { DepoAlindi = true; Durum = MacDurumu.Kazanildi; Bildir("Düşman deposu alındı, ikinci saldırı önlendi"); return; }
                     b.Itme = ItmeAsamasi.DusmanDeposu;
                     Bildir(b.Ad + ": karşı kıyı tutuldu");
                 }

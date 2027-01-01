@@ -32,7 +32,10 @@ namespace CepheArkasi.Oyun
         public Donanma Donanma { get; private set; }
         public readonly List<string> Olaylar = new List<string>();
         public string SonOlay = ""; public float SonOlayZamani = -99f;
-        public float Hiz = 1f;
+        float hiz = 1f;
+        /// <summary>Oyun hızı; ayarlar menüsü açıkken sıfır okunur.</summary>
+        public float Hiz { get => Pencere.Acik ? 0f : hiz; set => hiz = value; }
+        public BasarimTakip Takip { get; private set; } float takipSaati;
         public MilletVarligi Dost => varliklar.milletler[(int)Mac.Ayar.Millet];
         public MilletVarligi Dusman => varliklar.milletler[Mac.Ayar.Millet == Millet.Almanya ? 5 : Mac.Ayar.Millet == Millet.Sscb ? (int)Millet.Almanya : 4];
         /// <summary>Kurallar işliyor mu: savaş sürüyor ve durdurulmamış.</summary>
@@ -58,6 +61,7 @@ namespace CepheArkasi.Oyun
         {
             Mac = new Mac(Ayar.Bolum(bolum, Oturum.Zorluk), tohum != 0 ? tohum : System.Environment.TickCount);
             Mac.HaritayiVer(Harita.cephe.Select(N).ToArray(), Harita.yatak.Select(N).ToArray(), Harita.ikinci.Select(N).ToArray());
+            Takip = new BasarimTakip(Mac, bolum); Takip.Kazanildi += k => Basarimlar.Ver(k); Takip.TankImha += Basarimlar.TankSay;
             Mac.Uretildi += (t, u) => Ses?.Cal("uretildi", 0.7f);
             Mac.Olay += m => { SonOlay = m; SonOlayZamani = Time.unscaledTime; Olaylar.Insert(0, $"{Mac.Saat:0.0}  {m}"); if (Olaylar.Count > 40) Olaylar.RemoveAt(40); };
         }
@@ -65,7 +69,8 @@ namespace CepheArkasi.Oyun
         void Update()
         {
             Mac.Ilerlet(Time.deltaTime * Hiz);
-            if (Mac.Durum == MacDurumu.Kazanildi && !bildirildi) { bildirildi = true; Oturum.BolumuBitir(bolum); Ses?.Cal("zafer"); }
+            takipSaati -= Time.unscaledDeltaTime; if (takipSaati <= 0f || Mac.Durum == MacDurumu.Kazanildi && !bildirildi) { takipSaati = 0.5f; Takip.Denetle(); }
+            if (Mac.Durum == MacDurumu.Kazanildi && !bildirildi) { bildirildi = true; Oturum.BolumuBitir(bolum); Basarimlar.Denetle(); Ses?.Cal("zafer"); }
             else if (Mac.Durum == MacDurumu.Kaybedildi && !bildirildi) { bildirildi = true; Ses?.Cal("yenilgi"); }
         }
         bool bildirildi;

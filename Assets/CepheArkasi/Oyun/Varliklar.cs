@@ -72,7 +72,7 @@ namespace CepheArkasi.Oyun
         public static bool OgreticiAcik { get => PlayerPrefs.GetInt("clamor_ogretici", 1) == 1; set { if (KayitKapali) return; PlayerPrefs.SetInt("clamor_ogretici", value ? 1 : 0); PlayerPrefs.Save(); } }
         /// <summary>Otomatik denemeler oyuncunun kaydına yazmaz.</summary>
         public static bool KayitKapali;
-        public static void KaydiSil() { PlayerPrefs.DeleteKey("clamor_acik"); for (int i = 0; i < 4; i++) PlayerPrefs.DeleteKey("clamor_bitti" + i); PlayerPrefs.Save(); }
+        public static void KaydiSil() { PlayerPrefs.DeleteKey("clamor_acik"); for (int i = 0; i < 4; i++) PlayerPrefs.DeleteKey("clamor_bitti" + i); Basarimlar.Sil(); PlayerPrefs.Save(); }
         public static void BolumuBitir(int i) { if (KayitKapali) return; if (i + 1 > PlayerPrefs.GetInt("clamor_acik", 0)) PlayerPrefs.SetInt("clamor_acik", i + 1); PlayerPrefs.SetInt("clamor_bitti" + i, 1 + (int)Zorluk); PlayerPrefs.Save(); }
         public static int Bitti(int i) => DenemeAcik >= 0 ? (i < DenemeAcik ? 2 : 0) : PlayerPrefs.GetInt("clamor_bitti" + i, 0);
     }
