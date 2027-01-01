@@ -152,6 +152,7 @@ MonoBehaviour:
   tankFabrikasi: {fileID: 8047920916297643303, guid: 2265e8a99439d2c41a32ca1a3e8717b7, type: 3}
   ucakFabrikasi: {fileID: 6058823819929294569, guid: 72cd1b30112df2b42b425a50930ccd39, type: 3}
   lokomotif: {fileID: 163732128165145361, guid: 9a349da2e95c9ca42a5a245f55857cd0, type: 3}
+  tender: {fileID: 8710156124381183627, guid: 27bd493bbf2f75348b7c3ad8e9b7314e, type: 3}
   yukVagonu: {fileID: 5112337370024333215, guid: 7db814a237f4e7e4eb6fd852dc349cb3, type: 3}
   komurVagonu: {fileID: 1597556457895868104, guid: f13e59e9f7c2b41458ac4f278e894598, type: 3}
   bot: {fileID: 7966960934461183588, guid: 13566ed675acda446bb04db5b028761e, type: 3}

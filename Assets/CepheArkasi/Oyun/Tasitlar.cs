@@ -5,26 +5,25 @@ using UnityEngine;
 namespace CepheArkasi.Oyun
 {
     /// <summary>Oyuncunun döşediği hatta yürüyen tren, yollardaki kamyonlar ve boğazdaki yük gemileri.</summary>
-    public sealed class Tasitlar : MonoBehaviour
+    public sealed partial class Tasitlar : MonoBehaviour
     {
         OyunYoneticisi o;
         readonly List<Vector3> trenYolu = new List<Vector3>(); readonly List<float> trenBoyu = new List<float>();
-        readonly List<Transform> vagon = new List<Transform>(); float trenYeri; bool yolKirli = true;
+        readonly List<Transform> vagon = new List<Transform>(); bool yolKirli = true;
         readonly List<Transform> kamyon = new List<Transform>(), gemi = new List<Transform>();
         readonly Dictionary<HaritaYolu, float[]> boylar = new Dictionary<HaritaYolu, float[]>();
-        float sesSaati;
 
         void Start()
         {
             o = GetComponent<OyunYoneticisi>(); o.Mac.HatDegisti += () => yolKirli = true;
-            foreach (var p in new[] { o.varliklar.lokomotif, o.varliklar.yukVagonu, o.varliklar.yukVagonu, o.varliklar.komurVagonu, o.varliklar.komurVagonu }) { var g = Instantiate(p, transform); Engeller.Carpistirici(g.transform); g.SetActive(false); vagon.Add(g.transform); }
+TrenKur();
         }
 
         void LateUpdate() { Tren(); Kamyonlar(); Nakiller(); Motorlar(); }
 
         public bool TrenVar => vagon.Count > 0 && vagon[0].gameObject.activeSelf;
-        public Vector3 TrenOrtasi => vagon.Count > 2 ? vagon[2].position : Vector3.zero;
-        public float TreneUzaklik(Vector3 p) { float e = 9999f; foreach (var v in vagon) e = Mathf.Min(e, new Vector2(v.position.x - p.x, v.position.z - p.z).magnitude); return e; }
+        public Vector3 TrenOrtasi => vagon.Count > 3 ? vagon[3].position : Vector3.zero;
+        public float TreneUzaklik(Vector3 p) { float e = 9999f; foreach (var v in vagon) if (v.gameObject.activeSelf) e = Mathf.Min(e, new Vector2(v.position.x - p.x, v.position.z - p.z).magnitude); return e; }
 
         // ---------------- Cepheler arası nakil ----------------
 
@@ -38,7 +37,7 @@ namespace CepheArkasi.Oyun
             foreach (var g in o.Insaat.Gecitler)
             {
                 Vector3 d = g.yer - p; d.y = 0f; float ileri = Vector3.Dot(d, yon); if (ileri < 3.2f || ileri > 11f || (d - yon * ileri).sqrMagnitude > 25f) continue;
-                foreach (var v in vagon) { Vector3 e = v.position - g.yer; e.y = 0f; if (e.sqrMagnitude < (trenYuruyor ? 1100f : 130f)) return true; }
+                foreach (var v in vagon) { if (!v.gameObject.activeSelf) continue; Vector3 e = v.position - g.yer; e.y = 0f; if (e.sqrMagnitude < (trenYuruyor ? 1100f : 130f)) return true; }
             }
             return false;
         } readonly Dictionary<GameObject, Stack<Transform>> bos = new Dictionary<GameObject, Stack<Transform>>(); readonly List<object> sil = new List<object>(); readonly Dictionary<int, float> faz = new Dictionary<int, float>(), serit = new Dictionary<int, float>(); Birlikler birlik;
@@ -137,60 +136,8 @@ namespace CepheArkasi.Oyun
             if (sTren == null) { sTren = o.Ses.Dongu("tren_dongu"); sKamyon = o.Ses.Dongu("motor_dongu"); sTank = o.Ses.Dongu("tank_dongu"); if (sTren == null) return; }
             Vector3 k = Vector3.zero, t = Vector3.zero; bool kv = false, tv = false; float ke = float.MaxValue, te = float.MaxValue; var c = Camera.main; if (c == null) return;
             foreach (var q in kollar) foreach (var x in q.Value.t) { float d = (x.position - c.transform.position).sqrMagnitude; if (q.Value.p != o.Dost.kamyon && q.Value.p != o.Dusman.kamyon) { if (d < te) { te = d; t = x.position; tv = true; } } else if (d < ke) { ke = d; k = x.position; kv = true; } }
-            o.Ses.DonguYeri(sTren, TrenOrtasi, trenYuruyor ? 0.55f : 0f); o.Ses.DonguYeri(sKamyon, k, kv && o.Akiyor ? 0.4f : 0f); o.Ses.DonguYeri(sTank, t, tv && o.Akiyor ? 0.6f : 0f);
+            o.Ses.DonguYeri(sTren, TrenOrtasi, trenYuruyor ? 0.3f + 0.3f * Mathf.Clamp01(trenHiz / EnHiz) : 0f); sTren.pitch = Mathf.Lerp(0.62f, 1.2f, trenHiz / EnHiz); o.Ses.DonguYeri(sKamyon, k, kv && o.Akiyor ? 0.4f : 0f); o.Ses.DonguYeri(sTank, t, tv && o.Akiyor ? 0.6f : 0f);
         }
-        const float Bas = 13f, Donme = 9f; // baştaki dönüş payı (m), uçta dönme süresi (sn)
-        public bool TrenYuruyor => trenYuruyor;
-        bool trenYuruyor; float durak; int sonYon;
-
-        // ---------------- Tren ----------------
-
-        Vector3 Yer(float s, out Vector3 yon)
-        {
-            s = Mathf.Clamp(s, 0f, trenBoyu[trenBoyu.Count - 1]); int i = 1;
-            while (i < trenBoyu.Count - 1 && trenBoyu[i] < s) i++;
-            yon = (trenYolu[i] - trenYolu[i - 1]).normalized;
-            return Vector3.Lerp(trenYolu[i - 1], trenYolu[i], Mathf.InverseLerp(trenBoyu[i - 1], trenBoyu[i], s));
-        }
-
-        void Tren()
-        {
-            if (yolKirli)
-            {
-                yolKirli = false; o.Insaat.TrenYolu(trenYolu); trenBoyu.Clear(); float t = 0f;
-                for (int i = 0; i < trenYolu.Count; i++) { if (i > 0) t += Vector3.Distance(trenYolu[i - 1], trenYolu[i]); trenBoyu.Add(t); }
-            }
-            bool var = o.Mac.HatDosendi && trenYolu.Count > 3 && trenBoyu[trenBoyu.Count - 1] > 60f;
-            foreach (var v in vagon) if (v.gameObject.activeSelf != var) v.gameObject.SetActive(var);
-            trenYuruyor = false; if (!var) return;
-            float boy = trenBoyu[trenBoyu.Count - 1] - 46f - Bas;
-            bool yuruyor = o.Akiyor && o.Mac.HatTamam && o.Mac.KomurGeliri > 0f;
-            // Uçlarda durur: madende kömür alır, istasyonda yükü indirir.
-            if (yuruyor && durak > 0f) { durak -= Time.deltaTime * o.Hiz; yuruyor = false; }
-            if (yuruyor)
-            {
-                float b2 = Mathf.Max(1f, boy), g = Mathf.PingPong(trenYeri, b2), uc = Mathf.Min(g, b2 - g); trenYeri += Time.deltaTime * o.Hiz * Mathf.Lerp(7f, 34f, Mathf.Clamp01(uc / 40f));
-                int y2 = Mathf.FloorToInt(trenYeri / b2); if (y2 != sonYon) { sonYon = y2; durak = Donme; YanSec(Bas + 46f + g); o.Ses?.Yerde("ray", vagon[0].position, 0.35f); }
-            }
-            trenYuruyor = yuruyor;
-            // Vagonlar dizide yerini korur. Lokomotif her uçta döner, yandan dolaşıp katarın öbür başına geçer: hep önde ve önüne doğru gider.
-            float s = Bas + 46f + Mathf.PingPong(trenYeri, Mathf.Max(1f, boy)); bool geri = Mathf.FloorToInt(trenYeri / Mathf.Max(1f, boy)) % 2 != 0;
-            for (int i = 1; i < vagon.Count; i++) { Vector3 p = Yer(s - 14.5f - 9.8f * (i - 1), out Vector3 y); vagon[i].SetPositionAndRotation(p + Vector3.up * 0.24f, Quaternion.LookRotation(y) * Quaternion.Euler(0f, -90f, 0f)); }
-            float on = s, arka = s - 58.4f, d2 = 1f - Mathf.Clamp01(durak / Donme), don = Mathf.SmoothStep(0f, 1f, d2 / 0.22f), git = Mathf.SmoothStep(0f, 1f, (d2 - 0.24f) / 0.74f), yana = Mathf.SmoothStep(0f, 1f, git / 0.09f) * Mathf.SmoothStep(0f, 1f, (1f - git) / 0.09f);
-            { float a = geri ? on : arka, b = geri ? arka : on; Vector3 p = Yer(Mathf.Lerp(a, b, git), out Vector3 y); var q = Quaternion.LookRotation(y); float aci = geri ? 180f * don * yanTaraf : 180f - 180f * don * yanTaraf; vagon[0].SetPositionAndRotation(p + q * Vector3.right * (Mathf.Max(3.5f * yana, 6.4f * Mathf.Sin(don * Mathf.PI)) * yanTaraf) + Vector3.up * 0.24f, q * Quaternion.Euler(0f, aci - 90f, 0f)); }
-            if (durak > 0f && o.Akiyor && o.Mac.HatTamam) o.Efekt?.Baca(vagon[0].position + vagon[0].right * 3.9f + Vector3.up * 4.2f);
-            if (!yuruyor) return;
-            o.Efekt?.Baca(vagon[0].position + vagon[0].right * 3.9f + Vector3.up * 4.2f);
-            sesSaati -= Time.deltaTime;
-            if (sesSaati <= 0f) { sesSaati = Random.Range(28f, 50f); o.Ses?.Yerde("duduk", vagon[0].position, 0.4f); }
-        }
-
-        float yanTaraf = 1f;
-        /// <summary>Lokomotif katarın yanından geçerken binaya değmeyen tarafı seçer.</summary>
-        void YanSec(float s) { int sag = 0, sol = 0; for (float a = 0f; a <= 58f; a += 3f) { Vector3 p = Yer(s - a, out Vector3 y), k = Vector3.Cross(Vector3.up, y.normalized) * 3.5f; if (o.Engel.Dolu(p + k, 1.6f)) sag++; if (o.Engel.Dolu(p - k, 1.6f)) sol++; if (a < 1f || a > 56f) for (float u = 2f; u <= 5f; u += 1f) { if (o.Engel.Dolu(p + k * u, 2f)) sag += 2; if (o.Engel.Dolu(p - k * u, 2f)) sol += 2; } } yanTaraf = sag <= sol ? 1f : -1f; }
-        /// <summary>Trenin bir binaya değen vagon sayısı; deneme kaydı içindir.</summary>
-        public string DegenVagon = "";
-        public int BinadaVagon() { int n = 0; foreach (var v in vagon) if (v.gameObject.activeSelf) for (int i = -1; i <= 1; i++) if (o.Engel.Yapida(v.position + v.right * (i * 4.5f), 1.4f) || o.Engel.Ev(v.position + v.right * (i * 4.5f), 1.4f)) { n++; DegenVagon = $"{vagon.IndexOf(v)} {v.position:0} durak {durak:0.0} taraf {yanTaraf}"; break; } return n; }
 
         // ---------------- Kamyon ve gemi ----------------
 
@@ -219,6 +166,9 @@ namespace CepheArkasi.Oyun
             }
             son = Mathf.Max(son, 0.15f); return e;
         }
+
+        /// <summary>Bir cepheye giden ikmal yolunun ortası.</summary>
+        public Vector3 KolYeri(int bolge) { bool deniz = o.Mac.Ayar.Cikarma; o.Bolge(bolge, out var yer, out _); var y = YolBul(deniz ? "gemi" : "kamyon", yer, out float son); if (y == null) return yer; Vector3 p = Yolda(y, son * 0.55f, out _); p.y = deniz ? 0.3f : o.Yukseklik(p.x, p.z); return p; }
 
         void Kamyonlar()
         {

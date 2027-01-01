@@ -36,6 +36,7 @@ namespace CepheArkasi.Oyun
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-film") >= 0) { yield return Film(0); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             StartCoroutine(YonDenetimi());
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-arayuz") >= 0) { yield return ArayuzTuru(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-olay") >= 0) { for (int b = 0; b < 4; b++) yield return TrenTuru(b); for (int b = 0; b < 4; b += 2) yield return OlayTuru_(b); YonYaz(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-yeni") >= 0) { for (int b = 0; b < 4; b++) yield return Yenilik(b); YonYaz(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hareket") >= 0) { for (int b = 0; b < 4; b++) yield return Hareket(b); YonYaz(); Yaz("BITTI hata=" + hata); Application.Quit(); yield break; }
             for (int b = 0; b < 4; b++) yield return Bolum(b); YonYaz();
@@ -90,13 +91,13 @@ namespace CepheArkasi.Oyun
             if (cik) yield return Yeniler(b, ad, o, kam, yer, il, sg, e);
             var lok = o.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "lok(Clone)"); if (lok != null)
             {
-                o.Hiz = 3f; bas = Time.realtimeSinceStartup; Vector3 yon0 = lok.right; while (Time.realtimeSinceStartup - bas < 45f && Vector3.Dot(yon0, lok.right) > 0.9f) { yield return null; if ((lok.position - eskiYer.GetValueOrDefault(lok)).sqrMagnitude > 0f) yon0 = Vector3.Slerp(yon0, lok.right, 0.05f); }
-                o.Hiz = 1f; var m = lok.position; for (int i = 0; i < 5; i++) { Bak(m + new Vector3(30f, 0f, -38f), 24f, lok.position, 1f); yield return Cek($"{b}{ad}_u{i}tren"); yield return new WaitForSecondsRealtime(2.2f); }
+                o.Hiz = 1f; var ts = o.GetComponent<Tasitlar>(); for (int i = 0; i < 5; i++) { var l = ts.OnLok; Bak(l.position + l.right * 14f + l.forward * 16f, 5f, l.position - l.right * 4f, 2f); yield return Cek($"{b}{ad}_u{i}tren"); yield return new WaitForSecondsRealtime(2.2f); }
             }
             if (!cik) yield return Yeniler(b, ad, o, kam, yer, il, sg, e);
             Yaz($"{ad} hayatta asker {o.GetComponentsInChildren<Transform>().Count(t => t.name == "asker")}");
         }
 
+        readonly List<string> olayIzi = new List<string>();
         IEnumerator Bolum(int b)
         {
             string ad = Ayar.Haritalar[b]; yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2.5f); yield return Cek(b + ad + "_1brifing");
@@ -106,7 +107,7 @@ namespace CepheArkasi.Oyun
             if (b == 0) { o.Secim.Sec(SecimTuru.Meydan); Camera.main.GetComponent<CepheKamerasi>().Git(o.Harita.meydan.V, 420f); yield return new WaitForSecondsRealtime(2f); yield return Cek("panel_meydan"); o.Secim.Sec(SecimTuru.Depo); yield return new WaitForSecondsRealtime(0.5f); yield return Cek("panel_depo"); }
             o.Secim.Temizle(); Camera.main.GetComponent<CepheKamerasi>().Git(new Vector3(0f, 0f, -40f), 1050f);
             Yaz($"{ad}: hat={o.Mac.HatTamam} uzunluk={o.Mac.HatUzunlugu:0} kapasite={o.Mac.TrenKapasitesi:0.0} celik={o.Mac.Celik:0.0} kereste={o.Mac.Kereste:0.0} birlik={o.Mac.ToplamBirlik}");
-            var c = Camera.main; var k = c.GetComponent<CepheKamerasi>(); o.Mac.SavasiBaslat();
+            var c = Camera.main; var k = c.GetComponent<CepheKamerasi>(); o.Mac.OlayOldu += q => olayIzi.Add($"{q.Saat:0.0} {q.Tur}"); o.Mac.SavasiBaslat();
             yield return Hizli(o, 1.2f); k.enabled = false; yield return Yakin(o, c, HedefZ(o)); yield return Cek(b + ad + "_3cephe"); yield return Yakin(o, c, Hedef.Maden); yield return Cek(b + ad + "_4maden"); k.enabled = true;
             yield return Fps(ad); yield return Hizli(o, 4f); yield return Cek(b + ad + "_5savas");
             bool ikinci = false; float bas = Time.realtimeSinceStartup;
@@ -117,7 +118,7 @@ namespace CepheArkasi.Oyun
                 for (int i = 0; i < o.Mac.Bolgeler.Length; i++) if (o.Mac.ItebilirMi(i) && o.Mac.Bolgeler[i].AskerGucu(true) * o.Mac.Bolgeler[i].Carpan > o.Mac.EtkinDusman(o.Mac.Bolgeler[i]) * 1.4f + 0.5f) { o.Mac.ItmeyeBasla(i); break; }
                 yield return Hizli(o, 0.5f);
             }
-            o.Hiz = 1f; yield return new WaitForSecondsRealtime(1f); yield return Cek(b + ad + "_7son"); Yaz($"{ad}: sonuc={o.Mac.Durum} saat={o.Mac.Saat:0.0} ikinciHat={ikinci} hata={hata}"); foreach (var x in o.Olaylar.Take(6)) Yaz("   " + x);
+            o.Hiz = 1f; yield return new WaitForSecondsRealtime(1f); yield return Cek(b + ad + "_7son"); Yaz($"{ad}: sonuc={o.Mac.Durum} saat={o.Mac.Saat:0.0} ikinciHat={ikinci} hata={hata}"); foreach (var x in o.Olaylar.Take(6)) Yaz("   " + x); Yaz($"OLAYLAR {ad}: " + string.Join(" | ", olayIzi)); olayIzi.Clear();
         }
 
         // ---------------- Sanal fare ----------------
@@ -326,6 +327,38 @@ namespace CepheArkasi.Oyun
             if (m.Filolar.Count > 0) { m.Indir(0); yield return Cekim("avci", 24f, new Vector3(13f, 5f, -19f), 3f); } Time.captureFramerate = 0; Yaz("film bitti " + no);
         }
 
+        /// <summary>Treni yakından izler: kalkış, tekerlekler, durak, yük; hızını ve raydan sapmasını yazar.</summary>
+        IEnumerator TrenTuru(int b)
+        {
+            string ad = Ayar.Haritalar[b]; yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2f); var o = FindAnyObjectByType<OyunYoneticisi>(); o.GetComponent<OyunArayuzu>().BrifingKapat(); Kur(o); o.Mac.Ayar.RastgeleOlay = false; o.Mac.SavasiBaslat(); o.GetComponent<GrafikYoneticisi>().Hemen(HavaDurumu.Acik); o.GetComponent<UIDocument>().rootVisualElement.style.display = DisplayStyle.None;
+            var ts = o.GetComponent<Tasitlar>(); var kam = Camera.main; kam.GetComponent<CepheKamerasi>().enabled = false; kam.fieldOfView = 40f; o.Hiz = 1f; yield return null; yield return null; w_ = 0f; while (!ts.TrenVar && w_ < 15f) { w_ += Time.unscaledDeltaTime; yield return null; } if (!ts.TrenVar) { Yaz(ad + " tren yok"); yield break; } o.Secim.enabled = false; foreach (var lr in o.GetComponentsInChildren<LineRenderer>()) if (lr.loop) lr.enabled = false;
+            void Bak(float x, float z, float y, float bx, float by) { var l = ts.OnLok; Vector3 p = l.position + l.right * x + l.forward * z; p.y = Mathf.Max(l.position.y, o.Yukseklik(p.x, p.z)) + y; kam.transform.position = p; kam.transform.LookAt(l.position + l.right * bx + Vector3.up * by); }
+            float t0 = Time.realtimeSinceStartup, en = 0f, eski = 0f, enIvme = 0f; int dur = 0, n = 0, vb = 0; bool yur = false; float son = -9f; string iz = "";
+            while (Time.realtimeSinceStartup - t0 < (b == 0 ? 75f : 45f))
+            {
+                float t = Time.realtimeSinceStartup - t0; int k = (int)(t / 7f) % 5; if (k == 0) Bak(12f, 11f, 3.2f, -2f, 1.8f); else if (k == 1) Bak(0.5f, 6.5f, 1.2f, 0f, 1f); else if (k == 2) Bak(-34f, 30f, 14f, -34f, 1f); else if (k == 3) Bak(26f, -9f, 3f, 0f, 2f); else Bak(-22f, 9f, 5f, -26f, 1.5f);
+                yield return null; float v = ts.TrenHizi; if (Time.deltaTime > 0f) enIvme = Mathf.Max(enIvme, Mathf.Abs(v - eski) / Time.deltaTime); eski = v; en = Mathf.Max(en, v); if (yur && v <= 0f) dur++; yur = v > 0f;
+                if (t - son > 2.3f) { son = t; iz += $" {v:0.0}/{o.Efekt.BacaSayisi}"; vb += ts.BinadaVagon(); yield return Cek($"{b}{ad}_t{n++:00}"); }
+            }
+            Yaz($"TREN {ad} en hızlı {en:0.0} m/sn durak {dur} en sert ivme {enIvme:0.0} binaya değen {vb} {ts.DegenVagon} hızlar{iz}"); yield return Fps(ad + " tren");
+            // Hat kopunca fren
+            o.Mac.Ayar.RastgeleOlay = true; float w = Time.realtimeSinceStartup; while (ts.TrenHizi < 8f && Time.realtimeSinceStartup - w < 40f) yield return null; Bak(20f, 14f, 6f, -6f, 1f); bool sb = o.Mac.OlayTetikle(OlayTuru.Sabotaj); yield return new WaitForSecondsRealtime(0.4f); yield return Cek($"{b}{ad}_v0sabotaj"); yield return new WaitForSecondsRealtime(5f); Yaz($"TREN {ad} sabotaj {sb} hız {ts.TrenHizi:0.0}"); yield return Cek($"{b}{ad}_v1durdu");
+        }
+
+        /// <summary>Bütün rastgele olayları sırayla tetikler, telgrafını çeker ve etkisini yazar.</summary>
+        IEnumerator OlayTuru_(int b)
+        {
+            string ad = Ayar.Haritalar[b]; yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2f); var o = FindAnyObjectByType<OyunYoneticisi>(); var ui = o.GetComponent<OyunArayuzu>(); ui.BrifingKapat(); Kur(o); var m = o.Mac; m.Ayar.RastgeleOlay = false; m.Ayar.HasarKatsayisi = 0f; m.Ayar.CikarmaKayipSaat = 999f; m.Ayar.IlkSaldiriSaat = 60f; m.SavasiBaslat(); var kam = Camera.main.GetComponent<CepheKamerasi>(); yield return Hizli(o, 0.5f); foreach (YapiTuru t in new[] { YapiTuru.Kisla, YapiTuru.TankFabrikasi }) m.UretimEkle(t, 0);
+            foreach (OlayTuru t in Enum.GetValues(typeof(OlayTuru)))
+            {
+                if (!m.Ayar.Cikarma && t == OlayTuru.YanlisIstihbarat || !m.Ayar.Cikarma && t == OlayTuru.TelsizCozuldu) continue; if (t == OlayTuru.FabrikaYangini) { typeof(Mac).GetProperty("Celik").SetValue(m, 80f); m.UretimEkle(YapiTuru.Kisla, 0); m.UretimEkle(YapiTuru.Kisla, 0); } w_ = 0f; while (m.OlayEngeli(t) != null && w_ < 30f) { o.Hiz = 8f; w_ += Time.unscaledDeltaTime; yield return null; } o.Hiz = 1f; string eng = m.OlayEngeli(t); float c = m.Celik; int yd = m.Yedek[0], km = m.KamyonSayisi;
+                if (t == OlayTuru.FabrikaYangini) kam.Git(o.Insaat.YapiMerkezi(YapiTuru.Kisla), 260f); else if (t == OlayTuru.Sabotaj || t == OlayTuru.TrenArizasi) kam.Git(o.GetComponent<Tasitlar>().TrenOrtasi, 260f); else kam.Git(new Vector3(0f, 0f, -40f), 700f); yield return new WaitForSecondsRealtime(1.3f);
+                bool ol = m.OlayTetikle(t); yield return new WaitForSecondsRealtime(1.6f); yield return Cek($"{b}{ad}_o{(int)t:00}{t}"); if (m.BekleyenSecim != null) m.OlaySec(true); Yaz($"OLAY {ad} {t}: {ol} {eng} çelik {c:0}->{m.Celik:0} yedek {yd}->{m.Yedek[0]} kamyon {km}->{m.KamyonSayisi} tren {m.TrenYuku:0.0} hava {m.Hava} telgraf {ui.AcikTelgraf?.Baslik}"); yield return new WaitForSecondsRealtime(9f); yield return Hizli(o, 0.4f);
+            }
+            if (!m.Ayar.Cikarma) { m.Ayar.IlkSaldiriSaat = m.EvreSaati + 0.05f; float s = Time.realtimeSinceStartup; while (m.Evre != SaldiriEvresi.Ara && Time.realtimeSinceStartup - s < 80f) { o.Hiz = 12f; yield return null; } o.Hiz = 1f; int r0 = m.Istihbarat.Raporlar.Count; bool y1 = m.OlayTetikle(OlayTuru.YanlisIstihbarat); ui.YanAc("rapor"); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"{b}{ad}_o20sahte"); yield return Hizli(o, 1.5f); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"{b}{ad}_o21cikti"); Yaz($"OLAY yanlış istihbarat {y1} rapor {r0}->{m.Istihbarat.Raporlar.Count} telgraf {ui.AcikTelgraf?.Baslik}"); yield return new WaitForSecondsRealtime(9f); bool y2 = m.OlayTetikle(OlayTuru.TelsizCozuldu); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"{b}{ad}_o22telsiz"); Yaz($"OLAY telsiz {y2} {ui.AcikTelgraf?.Metin}"); }
+        }
+        float w_;
+
         static int HedefZ(OyunYoneticisi o) { int e = 0; for (int i = 0; i < o.Mac.Bolgeler.Length; i++) if (o.Mac.Bolgeler[i].DusmanBirlik > o.Mac.Bolgeler[e].DusmanBirlik) e = i; return Hedef.Cephe + e; }
 
         IEnumerator Yakin(OyunYoneticisi o, Camera c, int h)
@@ -349,6 +382,7 @@ namespace CepheArkasi.Oyun
         /// <summary>Savaşta basit yönetim: üretimi sürdürür, yedeği en zayıf cepheye yollar.</summary>
         static void Yonet(Mac m)
         {
+            if (m.BekleyenSecim != null) m.OlaySec(true);
             foreach (YapiTuru t in new[] { YapiTuru.Kisla, YapiTuru.TankFabrikasi, YapiTuru.UcakFabrikasi }) if (m.Bul(t) != null && m.Hane(t).Sira.Count == 0) m.UretimEkle(t, t == YapiTuru.Kisla ? Mathf.FloorToInt(m.Saat) % 4 : t == YapiTuru.UcakFabrikasi ? 1 : 0);
             int z = -1; float en = -99f; for (int i = 0; i < m.Bolgeler.Length; i++) { var b = m.Bolgeler[i]; if (m.Ayar.Cikarma ? b.Kuvvet == 0 : b.DusmanKuvvet == 0) continue; float d = m.EtkinDusman(b) - b.Guc; if (d > en) { en = d; z = i; } }
             if (z < 0) return; for (int q = 0; q < 4; q++) m.Tasi(-1, z, (Sinif)q); for (int q = 0; q < 2; q++) m.TankTasi(-1, z, (TankTuru)q); if (m.HazirBombaci > 0) m.BombaAt(z);

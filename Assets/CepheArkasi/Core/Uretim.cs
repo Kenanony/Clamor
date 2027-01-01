@@ -115,7 +115,7 @@ namespace CepheArkasi.Core
         // ---------------- Üretim ----------------
 
         /// <summary>Binanın saatte işlediği yük: kendi atölyesi ve ona ayrılan vagonlar.</summary>
-        public float UretimHizi(YapiTuru t) => Bul(t) == null ? 0f : Ayar.TabanUretim + VagonToplami(VagonYuku.Parca, (int)t) * (RayaYakin(t) ? 1f : 0.6f);
+        public float UretimHizi(YapiTuru t) => Bul(t) == null || YanginSaat > 0f && YananYapi == t ? 0f : Ayar.TabanUretim + VagonToplami(VagonYuku.Parca, (int)t) * (RayaYakin(t) ? 1f : 0.6f);
 
         public void UretimBedeli(YapiTuru t, int tur, out float yuk, out float celik)
         {

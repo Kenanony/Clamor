@@ -159,5 +159,33 @@ namespace CepheArkasi.Testler
         }
 
         [Test] public void Basarim_kodlari_tek_ve_dolu() { Assert.AreEqual(BasarimTakip.Hepsi.Length, BasarimTakip.Hepsi.Select(q => q.Kod).Distinct().Count()); foreach (var b in BasarimTakip.Hepsi) { Assert.IsNotEmpty(b.Ad); Assert.IsNotEmpty(b.Aciklama); Assert.IsNotEmpty(b.Simge); } }
+
+        static Mac OlayMaci(int bolum = 0) { var m = Kur(bolum); m.Ayar.HasarKatsayisi = 0f; m.Ayar.CikarmaKayipSaat = 999f; m.VardiyaAc(); m.BirlikEkle(0); m.KamyonEkle(0); m.SavasiBaslat(); return m; }
+
+        [Test] public void Olay_kapaliyken_hic_olmaz() { var m = OlayMaci(); int n = 0; m.OlayOldu += _ => n++; Ilerlet(m, 13f); Assert.AreEqual(0, n); }
+
+        [Test] public void Olaylar_sinirli_ve_tekrarsiz()
+        {
+            for (int b = 0; b < 4; b++) for (int ek = 0; ek < 4; ek++) { var m = OlayMaci(b); m.Ayar.RastgeleOlay = true; m.Ayar.DurdurmaSaniye += ek; for (int i = 0; i < ek; i++) m.BirlikEkle(i); var l = new System.Collections.Generic.List<OlayTuru>(); m.OlayOldu += q => l.Add(q.Tur); Ilerlet(m, 20f); Assert.LessOrEqual(l.Count, 7); Assert.AreEqual(l.Count, l.Distinct().Count()); if (b != 2) Assert.GreaterOrEqual(l.Count, 2); }
+        }
+
+        [Test] public void Tren_arizasi_yuku_keser_sonra_gecer() { var m = OlayMaci(); Ilerlet(m, 0.2f); Assert.Greater(m.TrenYuku, 0f); Assert.IsTrue(m.OlayTetikle(OlayTuru.TrenArizasi)); Assert.AreEqual(0f, m.TrenYuku); Ilerlet(m, 1.1f); Assert.Greater(m.TrenYuku, 0f); }
+
+        [Test] public void Sabotaj_hatti_koparir_sonra_onarilir() { var m = OlayMaci(); Assert.IsTrue(m.OlayTetikle(OlayTuru.Sabotaj)); Assert.IsFalse(m.HatTamam); Assert.IsTrue(m.HatDosendi); Ilerlet(m, 1.7f); Assert.IsTrue(m.HatTamam); }
+
+        [Test] public void Firtina_gelir_ve_eski_havaya_doner() { var m = OlayMaci(); var h = m.Hava; Assert.IsTrue(m.OlayTetikle(OlayTuru.AniFirtina)); Assert.AreEqual(HavaDurumu.Firtina, m.Hava); Assert.IsFalse(m.UcakKalkabilir); Ilerlet(m, 2.5f); Assert.AreEqual(h, m.Hava); }
+
+        [Test] public void Yarali_treni_secimi() { foreach (bool e in new[] { true, false }) { var m = OlayMaci(); int y = m.Yedek[0]; Assert.IsTrue(m.OlayTetikle(OlayTuru.YaraliTreni)); Assert.IsNotNull(m.BekleyenSecim); m.OlaySec(e); Assert.IsNull(m.BekleyenSecim); Assert.AreEqual(y + (e ? 1 : 0), m.Yedek[0]); Assert.AreEqual(e, m.TrenArizaSaat > 0f); } }
+
+        [Test] public void Cevapsiz_secim_hayir_sayilir() { var m = OlayMaci(); int y = m.Yedek[0]; m.OlayTetikle(OlayTuru.YaraliTreni); Ilerlet(m, 0.9f); Assert.IsNull(m.BekleyenSecim); Assert.AreEqual(y, m.Yedek[0]); Assert.AreEqual(0f, m.TrenArizaSaat); }
+
+        [Test] public void Iyi_olaylar_kazandirir() { var m = OlayMaci(); int y = m.Yedek[0]; float c = m.Celik, k = m.KomurGeliri; Assert.IsTrue(m.OlayTetikle(OlayTuru.Gonulluler)); Assert.AreEqual(y + 1, m.Yedek[0]); Assert.IsTrue(m.OlayTetikle(OlayTuru.MuhimmatSandigi)); Assert.AreEqual(c + 6f, m.Celik, 0.01f); Assert.IsTrue(m.OlayTetikle(OlayTuru.KomurDamari)); Assert.AreEqual(k * 1.5f, m.KomurGeliri, 0.01f); }
+
+        [Test] public void Konvoy_kamyon_kaybettirir() { var m = OlayMaci(); int k = m.KamyonSayisi; Assert.IsTrue(m.OlayTetikle(OlayTuru.KonvoyVuruldu)); Assert.AreEqual(k - 1, m.KamyonSayisi); Assert.IsFalse(m.OlayTetikle(OlayTuru.KonvoyVuruldu)); }
+
+        [Test] public void Sahte_rapor_arada_gelir_ve_aciga_cikar()
+        {
+            var m = OlayMaci(); m.Ayar.HavaDegisir = false; while (m.Evre == SaldiriEvresi.IlkSaldiri && m.Saat < 15f) Ilerlet(m, 0.1f); Assert.AreEqual(SaldiriEvresi.Ara, m.Evre); OlayBilgi son = null; m.OlayOldu += q => son = q; int n = m.Istihbarat.Raporlar.Count; Assert.IsTrue(m.OlayTetikle(OlayTuru.YanlisIstihbarat)); Assert.AreEqual(n + 1, m.Istihbarat.Raporlar.Count); Assert.IsNull(son); var r = m.Istihbarat.Raporlar[n]; Assert.AreEqual(0, m.Bolgeler[r.Bolge].DusmanKuvvet); Ilerlet(m, 1.6f); Assert.IsNotNull(son); Assert.IsTrue(r.Dogrulandi && r.Yanlis);
+        }
     }
 }

@@ -6,7 +6,7 @@ namespace CepheArkasi.Oyun
     /// <summary>Parçacıklar: kare kare akan duman ve alev, kıvılcım, savrulan moloz, su sütunu, namlu ışığı, toz ve yer sisi.</summary>
     public sealed class Efektler : MonoBehaviour
     {
-        ParticleSystem sprey, ates, parlama, duman, toprak, iz, buhar, kivilcim, moloz, su, sis, polen;
+        ParticleSystem sprey, ates, parlama, duman, toprak, iz, buhar, kivilcim, moloz, su, sis, polen, baca;
         OyunYoneticisi o; GrafikYoneticisi gr;
         readonly List<(Vector3 yer, float son)> yanginlar = new List<(Vector3, float)>();
         readonly List<(Light l, float son, float guc)> isiklar = new List<(Light, float, float)>(); int isikSira;
@@ -17,6 +17,7 @@ namespace CepheArkasi.Oyun
             o = GetComponent<OyunYoneticisi>(); gr = GetComponent<GrafikYoneticisi>(); var v = o.varliklar;
             ates = Kur("Alev", v.ates, 500, -0.02f, true, true); parlama = Kur("Parlama", v.parlama, 300, 0f, false, false); duman = Kur("Duman", v.duman, 1400, -0.02f, true, true); toprak = Kur("Toprak", v.duman, 700, 1.1f, false, true); buhar = Kur("Buhar", v.duman, 700, -0.03f, true, true);
             iz = Kur("İz", v.parlama, 260, 0f, false, false); Uzat(iz, 0.035f); kivilcim = Kur("Kıvılcım", v.parlama, 900, 1.3f, false, false); Uzat(kivilcim, 0.05f); su = Kur("Su", v.duman, 500, 1.4f, false, true);
+            baca = Kur("Lokomotif dumanı", v.duman, 420, -0.03f, true, true);
             sprey = Kur("Su serpintisi", v.sade, 1200, 0.9f, false, false);
             sis = Kur("Yer sisi", v.duman, 90, 0f, true, true); polen = Kur("Uçuşan toz", v.sade, 160, 0f, false, false);
             moloz = Kur("Moloz", v.molozMal, 500, 1.6f, false, false); var r = moloz.GetComponent<ParticleSystemRenderer>(); r.renderMode = ParticleSystemRenderMode.Mesh; r.mesh = v.moloz; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; r.alignment = ParticleSystemRenderSpace.World;
@@ -71,6 +72,11 @@ namespace CepheArkasi.Oyun
         public void Yangin(Vector3 p, float sure) => yanginlar.Add((p, Time.time + sure));
         public void Havai(Vector3 p) { At(parlama, p, Vector3.zero, 5f, 0.10f, new Color(1f, 0.8f, 0.5f, 1f)); At(duman, p, Random.insideUnitSphere, R(5f, 9f), 4.2f, new Color(0.10f, 0.10f, 0.11f, 0.85f)); }
         public void Baca(Vector3 p) { if (Random.value < 17f * Time.deltaTime) At(buhar, p, new Vector3(R(-0.4f, 0.4f), 5.5f, R(-0.4f, 0.4f)), R(4f, 7.5f), 4.6f, new Color(0.36f, 0.355f, 0.35f, 0.72f)); }
+        public int BacaSayisi => baca != null ? baca.particleCount : 0;
+        /// <summary>Bacadan tek nefes: güç arttıkça koyulaşır ve kabarır.</summary>
+        public void Nefes(Vector3 p, Vector3 h, float g) { float k = Mathf.Lerp(0.62f, 0.13f, g); for (int i = 0; i < (g > 0.25f ? 2 : 1); i++) At(baca, p, h + new Vector3(R(-0.5f, 0.5f), 2.8f + 5.5f * g + i * 1.2f, R(-0.5f, 0.5f)), R(2.6f, 3.6f) + 4.5f * g, R(3f, 4.2f) + 2f * g, new Color(k, k, k * 1.02f, Mathf.Min(0.95f, 0.45f + 0.6f * g))); }
+        /// <summary>Beyaz buhar fışkırması.</summary>
+        public void BuharFiskir(Vector3 p, Vector3 h, float g) => At(baca, p, h, R(1.1f, 2f) * g, R(0.8f, 1.5f), new Color(0.95f, 0.96f, 0.97f, 0.6f));
         public void Toz(Vector3 p, float g) { for (int i = 0; i < 14; i++) At(buhar, p + new Vector3(R(-8f, 8f), 0.5f, R(-8f, 8f)) * g * 0.6f, Vector3.up * 1.2f, 6f * g * 0.6f, 2f, new Color(0.62f, 0.55f, 0.42f, 0.55f)); }
         public void YolTozu(Vector3 p, bool camur) => At(buhar, p + Vector3.up * 0.5f, Vector3.up * 0.8f, camur ? 1.6f : 4.6f, camur ? 0.9f : 2.1f, camur ? new Color(0.3f, 0.25f, 0.18f, 0.6f) : new Color(0.66f, 0.58f, 0.45f, 0.42f));
 

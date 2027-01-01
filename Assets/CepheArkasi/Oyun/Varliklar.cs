@@ -13,7 +13,7 @@ namespace CepheArkasi.Oyun
     public sealed class Varliklar : ScriptableObject
     {
         public MilletVarligi[] milletler;   // Core.Millet sırasıyla, sonra düşman takımları: Almanya 1940, İngiltere 1944
-        public GameObject maden, fabrika, istasyon, kisla, tankFabrikasi, ucakFabrikasi, lokomotif, yukVagonu, komurVagonu, bot, cikarmaTeknesi, rampa, mavna, tankGemisi, tankRampasi, ucaksavar, top, top25, kumTorbasi, basamak;
+        public GameObject maden, fabrika, istasyon, kisla, tankFabrikasi, ucakFabrikasi, lokomotif, tender, yukVagonu, komurVagonu, bot, cikarmaTeknesi, rampa, mavna, tankGemisi, tankRampasi, ucaksavar, top, top25, kumTorbasi, basamak;
         public Material duman, ates, rayDemiri, travers, balast, kopruDemiri, tas, hayalet, asfalt, levha, pist, siperToprak;
         public AudioClip[] sesler;
 

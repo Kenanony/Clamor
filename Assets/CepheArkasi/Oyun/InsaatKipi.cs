@@ -350,6 +350,7 @@ namespace CepheArkasi.Oyun
 
         readonly List<(RayGorunumu g, float bas, float sure)> dosenen = new List<(RayGorunumu, float, float)>();
         /// <summary>Son kurulan binanın inşaatı ne kadar ilerledi; deneme çekimi için.</summary>
+        public bool DosemeSuruyor => dosenen.Count > 0;
         public bool InsaatSuruyor => GetComponentInChildren<InsaatAnim>() != null;
 
         void Canlandir()

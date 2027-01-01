@@ -257,6 +257,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Lok siyahi
+    second: {fileID: 2100000, guid: 80361dae17575454a8f6b5c9be577215, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Maske kutusu DE
     second: {fileID: 2100000, guid: 717b3defd7eac8442ab025441d16bafc, type: 2}
   - first:

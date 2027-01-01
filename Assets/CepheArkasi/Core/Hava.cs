@@ -231,7 +231,7 @@ namespace CepheArkasi.Core
 
         void HavaAdimi(float dh)
         {
-            if (Ayar.HavaDegisir)
+            if (!FirtinaSuruyor(dh) && Ayar.HavaDegisir)
             {
                 HavaKalanSaat -= dh;
                 if (!TahminVar && HavaKalanSaat <= 1f)

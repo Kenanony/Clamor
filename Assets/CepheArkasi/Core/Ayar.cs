@@ -61,6 +61,10 @@ namespace CepheArkasi.Core
         public float TankAviSaat = 3f;
         public float EnAzCarpan = 0.5f;
 
+        // Rastgele olaylar; testlerde kapalı, oyunda açık
+        public bool RastgeleOlay = false;
+        public float OlaySecimSaat = 0.7f, OlayBaskinUyari = 0.35f;
+
         // İkmal
         public int VardiyaBedeli = 2;
         public int VardiyaSiniri = 2;

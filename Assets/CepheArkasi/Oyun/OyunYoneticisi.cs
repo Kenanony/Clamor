@@ -59,8 +59,9 @@ namespace CepheArkasi.Oyun
 
         void YeniMac()
         {
-            Mac = new Mac(Ayar.Bolum(bolum, Oturum.Zorluk), tohum != 0 ? tohum : System.Environment.TickCount);
+            var ayar = Ayar.Bolum(bolum, Oturum.Zorluk); ayar.RastgeleOlay = true; Mac = new Mac(ayar, tohum != 0 ? tohum : System.Environment.TickCount);
             Mac.HaritayiVer(Harita.cephe.Select(N).ToArray(), Harita.yatak.Select(N).ToArray(), Harita.ikinci.Select(N).ToArray());
+            Mac.OlayOldu += OlayGoster;
             Takip = new BasarimTakip(Mac, bolum); Takip.Kazanildi += k => Basarimlar.Ver(k); Takip.TankImha += Basarimlar.TankSay;
             Mac.Uretildi += (t, u) => Ses?.Cal("uretildi", 0.7f);
             Mac.Olay += m => { SonOlay = m; SonOlayZamani = Time.unscaledTime; Olaylar.Insert(0, $"{Mac.Saat:0.0}  {m}"); if (Olaylar.Count > 40) Olaylar.RemoveAt(40); };
@@ -74,6 +75,16 @@ namespace CepheArkasi.Oyun
             else if (Mac.Durum == MacDurumu.Kaybedildi && !bildirildi) { bildirildi = true; Ses?.Cal("yenilgi"); }
         }
         bool bildirildi;
+
+        /// <summary>Gösterilmeyi bekleyen telgraflar.</summary>
+        public readonly Queue<OlayBilgi> Telgraflar = new Queue<OlayBilgi>();
+        void OlayGoster(OlayBilgi b)
+        {
+            Telgraflar.Enqueue(b);
+            if (b.Tur == OlayTuru.Sabotaj && b.Yer is Nokta n) { Vector3 p = Zemin(n.X, n.Z); var r = Insaat.KopukYer(out var ky) ? ky : p; Efekt.Patlama(r + Vector3.up * 0.5f, 1.2f, false); Ses?.Yerde("patlama", r, 0.9f); }
+            else if (b.Tur == OlayTuru.FabrikaYangini && b.Yapi is YapiTuru t) { Vector3 c = Insaat.YapiMerkezi(t); foreach (var q in new[] { new Vector3(-5f, 5f, 0f), new Vector3(4f, 6f, 3f), new Vector3(0f, 5f, -5f) }) Efekt.Yangin(c + q, Mac.Ayar.SaatSaniye * 0.9f); }
+            else if (b.Tur == OlayTuru.KonvoyVuruldu && b.Bolge >= 0) { Vector3 p = GetComponent<Tasitlar>().KolYeri(b.Bolge); Efekt.Patlama(p + Vector3.up, 1.1f, false); Efekt.Yangin(p, 14f); Ses?.Yerde("patlama", p, 0.8f); }
+        }
 
         // ---------------- Arazi yardımcıları ----------------
 

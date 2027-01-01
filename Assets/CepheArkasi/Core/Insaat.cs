@@ -237,7 +237,7 @@ namespace CepheArkasi.Core
                 if (Bul(YapiTuru.Maden) == null || MadenKapaliSaat > 0f) return 0f;
                 float y = 0f;
                 foreach (var v in Vardiyalar) if (v.Calisiyor) y += Ayar.VardiyaKomur;
-                return y;
+                return KomurDamariSaat > 0f ? y * 1.5f : y;
             }
         }
 

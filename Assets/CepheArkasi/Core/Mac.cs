@@ -372,7 +372,7 @@ namespace CepheArkasi.Core
             }
             NakilAdimi(dh); UretimAdimi(dh); BombaciAdimi(dh);
             InsaatAdimi(dh);
-            HavaAdimi(dh);
+            OlayAdimi(dh); HavaAdimi(dh);
             if (Durum != MacDurumu.Savas) return;
 
             IkmaliDagit();
@@ -383,7 +383,7 @@ namespace CepheArkasi.Core
         }
 
         /// <summary>Hat çalışıyorsa saatte cepheye varan yük: kömürün ve trenin izin verdiğinin küçüğü.</summary>
-        public float TrenYuku => !HatTamam ? 0f : Math.Min(KomurGeliri * Ayar.KomurYuk, TrenKapasitesi);
+        public float TrenYuku => !HatTamam || TrenArizaSaat > 0f ? 0f : Math.Min(KomurGeliri * Ayar.KomurYuk, TrenKapasitesi);
 
         /// <summary>Önce kamyonlar kendi bölgesini doyurur, sonra tren kalan ihtiyacı orantılı paylaştırır.</summary>
         void IkmaliDagit()
@@ -513,7 +513,7 @@ namespace CepheArkasi.Core
                 Evre = SaldiriEvresi.Ara; EvreSaati = 0f;
                 PlaniUygula(PlanUret(Ayar.IkinciSaldiri), 2);
                 Dalgalar.Clear();
-                Bildir($"İlk saldırı durdu. {Ayar.AraSaat + ikinciSaldiriGecikme:0} saat sonra ikincisi gelecek");
+                Bildir($"İlk saldırı durdu. {Ayar.AraSaat + ikinciSaldiriGecikme:0} saat sonra ikincisi gelecek"); AraOlayi();
             }
             else if (Evre == SaldiriEvresi.Ara && EvreSaati >= Ayar.AraSaat + ikinciSaldiriGecikme)
             {

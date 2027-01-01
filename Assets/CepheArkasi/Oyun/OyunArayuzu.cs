@@ -36,7 +36,7 @@ namespace CepheArkasi.Oyun
             UstCubuk(); AltCubuk(); YanKutu(); PanelKur();
             imlec = Stil.Yaz(kok, "", 16f, true); var s = imlec.style; s.position = Position.Absolute; Stil.Yuzey(imlec, "celik_koyu", 14, 0.7f); Stil.Bosluk(imlec, 13f, 7f);
             ipucu = Stil.Yaz(kok, "", 15f); ipucu.AddToClassList("kagit"); s = ipucu.style; s.position = Position.Absolute; s.maxWidth = 390f; s.color = Stil.Ton(ipucu, Stil.Yazi); Stil.Yuzey(ipucu, "kart", 26, 0.75f); Stil.Bosluk(ipucu, 18f, 14f); Stil.Goster(ipucu, false);
-            Brifing(); Yenile(); Basarimlar.BildirimKur(kok, () => o.Ses?.Cal("uretildi", 0.6f));
+            Brifing(); Yenile(); Basarimlar.BildirimKur(kok, () => o.Ses?.Cal("uretildi", 0.6f)); TelgrafKur();
         }
 
         public void AyarAc() => AyarMenusu.Ac(kok, () => Sahne.Ac("AnaMenu"));
@@ -64,7 +64,7 @@ namespace CepheArkasi.Oyun
             var mn = Stil.Dugme(u, "Menü", () => AyarAc(), 17f, null, "Ayarlar ve ana menü (Esc)", "ayar"); foreach (var x in new[] { hiz, durdur, cekil, hizliCekil, mn }) { x.style.height = 46f; x.style.flexShrink = 0f; }
             tahminKutusu = Stil.Kart(kok, 6f); tahminKutusu.style.position = Position.Absolute; tahminKutusu.style.top = 76f; tahminKutusu.style.left = 12f; tahminKutusu.style.flexDirection = FlexDirection.Row; tahminKutusu.style.alignItems = Align.Center; Stil.Daktilo(tahminKutusu, "Hava tahminin: ", 15f);
             foreach (HavaDurumu h in new[] { HavaDurumu.Acik, HavaDurumu.Yagmur, HavaDurumu.Sis, HavaDurumu.Firtina }) { var q = h; Stil.Dugme(tahminKutusu, Mac.HavaAdi(h), () => { M.HavaTahminEt(q); Tik(); }, 14f, null, "Haritadaki işaretleri oku: kendi tahminin yanılma payını %30'dan %20'ye indirir", HavaSimgesi(h)); }
-            var orta = new VisualElement(); orta.pickingMode = PickingMode.Ignore; orta.style.position = Position.Absolute; orta.style.top = 82f; orta.style.left = 460f; orta.style.right = 500f; orta.style.alignItems = Align.Center; kok.Add(orta);
+            var orta = new VisualElement(); orta.pickingMode = PickingMode.Ignore; orta.style.position = Position.Absolute; orta.style.top = 82f; orta.style.left = 460f; orta.style.right = 500f; orta.style.alignItems = Align.Center; kok.Add(orta); ustOrta = orta;
             uyariKutu = Stil.KoyuKutu(orta, 8f); uyariKutu.pickingMode = PickingMode.Ignore; uyariKutu.style.marginBottom = 5f; uyari = Stil.Bas(uyariKutu, "", 23f, Stil.Sari); haberKutu = Stil.Kart(orta, 5f); haberKutu.pickingMode = PickingMode.Ignore; haber = Stil.Daktilo(haberKutu, "", 17f); foreach (var l in new[] { uyari, haber }) l.style.unityTextAlign = TextAnchor.MiddleCenter;
         }
         static string HavaSimgesi(HavaDurumu h) => h == HavaDurumu.Yagmur ? "yagmur" : h == HavaDurumu.Sis ? "sis" : h == HavaDurumu.Firtina ? "firtina" : "acik";
@@ -218,7 +218,7 @@ namespace CepheArkasi.Oyun
             hiz.text = o.Hiz <= 0f ? "Bekliyor" : $"{o.Hiz:0}x"; durdur.text = M.Durduruldu ? $"Devam ({M.KalanDurdurma:0} sn)" : $"Durdur ({M.KalanDurdurma:0} sn)"; durdur.SetEnabled(savas && (M.Durduruldu || M.KalanDurdurma > 0f)); Stil.Renk(durdur, M.Durduruldu ? Stil.Kirmizi : Duz); Stil.DugmeSimge(durdur, M.Durduruldu ? "devam" : "durdur");
             cekil.text = M.Ayar.Cikarma ? "Gemilere al" : "Geri çekil"; Stil.Goster(cekil, savas && M.CekilmeHakki); Stil.Goster(hizliCekil, savas && M.HizliHatEngeli == null); Stil.Goster(BaslatDugmesi, Plan && !brifingAcik); BaslatDugmesi.text = M.Durum == MacDurumu.IkinciHatPlanlama ? "İKİNCİ HATTI BAŞLAT" : M.Ayar.Cikarma ? "ÇIKARMAYI BAŞLAT" : "SAVAŞI BAŞLAT"; BaslatDugmesi.SetEnabled(M.Bolgeler.Any(b => b.Kuvvet > 0));
             string uy = Time.unscaledTime < uyariSonu ? uyariMetni : M.Durduruldu ? "DURDURULDU" : M.Dalgalar.Count > 0 ? "BOMBARDIMAN GELİYOR: " + string.Join(", ", M.Dalgalar.Select(d => Hedef.Ad(M, d.Hedef))) : ""; uyari.text = uy; Stil.Goster(uyariKutu, uy.Length > 0);
-            bool hv = savas && Time.unscaledTime - o.SonOlayZamani < 6f && M.Dalgalar.Count == 0; haber.text = o.SonOlay; Stil.Goster(haberKutu, hv);
+            bool hv = savas && Time.unscaledTime - o.SonOlayZamani < 6f && M.Dalgalar.Count == 0 && telgraf == null; haber.text = o.SonOlay; Stil.Goster(haberKutu, hv);
             panel.style.maxHeight = InsaAcik ? 760f : 906f; Insaat(); Yan(savas); PanelYenile();
             for (int i = 0; i < M.Bolgeler.Length && i < etiketler.Count; i++) EtiketYenile(etiketler[i], M.Bolgeler[i], savas);
         }
@@ -245,7 +245,7 @@ namespace CepheArkasi.Oyun
             var m = M.Bul(YapiTuru.Maden); var f = M.Bul(YapiTuru.Fabrika); var i = M.Bul(YapiTuru.Istasyon);
             foreach (var a in Araclar) { Stil.Renk(a.Value, o.Insaat.Arac == a.Key ? Stil.Kirmizi : Duz); a.Value.SetEnabled(!Bitti && !(a.Key == InsaatAraci.Maden && m != null || a.Key == InsaatAraci.Fabrika && f != null || a.Key == InsaatAraci.Kisla && M.Bul(YapiTuru.Kisla) != null || a.Key == InsaatAraci.TankFabrikasi && M.Bul(YapiTuru.TankFabrikasi) != null || a.Key == InsaatAraci.UcakFabrikasi && M.Bul(YapiTuru.UcakFabrikasi) != null)); }
             Stil.Renk(InsaDugmesi, InsaAcik ? Stil.Kirmizi : Duz); Stil.Renk(RaporDugmesi, yanTur == "rapor" ? Stil.Kirmizi : Duz); Stil.Renk(gunlukDugmesi, yanTur == "gunluk" ? Stil.Kirmizi : Duz);
-            string d = M.HatTamam ? M.Vardiyalar.Count == 0 ? "Maden boş: madene tıkla, vardiya aç" : "" : M.HatDosendi ? $"Hat kopuk · onarım {M.KopukKalanSaat:0.0} saat" : m == null ? "Sıradaki: kömür yatağına maden" : f == null ? "Sıradaki: fabrika" : i == null ? "Sıradaki: cephe istasyonu" : "Sıradaki: üçünü rayla bağla";
+            string d = M.HatTamam ? M.TrenArizaSaat > 0f ? $"Tren bekliyor · {M.TrenArizaSaat:0.0} saat" : M.YanginSaat > 0f ? $"{Mac.YapiAdi(M.YananYapi)} yanıyor · {M.YanginSaat:0.0} saat" : M.Vardiyalar.Count == 0 ? "Maden boş: madene tıkla, vardiya aç" : "" : M.HatDosendi ? $"Hat kopuk · onarım {M.KopukKalanSaat:0.0} saat" : m == null ? "Sıradaki: kömür yatağına maden" : f == null ? "Sıradaki: fabrika" : i == null ? "Sıradaki: cephe istasyonu" : "Sıradaki: üçünü rayla bağla";
             hatDurumu.text = d; Stil.Goster(hatDurumu, d.Length > 0 && !brifingAcik); hatDurumu.style.color = Stil.Ton(hatDurumu, M.HatDosendi && !M.HatTamam ? Acikk : Stil.Yazi);
         }
 

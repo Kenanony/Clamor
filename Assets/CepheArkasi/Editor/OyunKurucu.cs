@@ -248,7 +248,7 @@ namespace CepheArkasi.EditorAraclari
             v.asfalt = Toprak("Asfalt", new Color(0.33f, 0.33f, 0.34f), 1f); v.asfalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(Gra + "asfalt_doku.png")); v.asfalt.SetFloat("_Smoothness", 0.16f);
             v.pist = Toprak("Pist", new Color(0.80f, 0.66f, 0.48f), 1f); v.siperToprak = Toprak("Siper toprak", new Color(0.70f, 0.53f, 0.36f), 1f);
             v.maden = P("maden"); v.fabrika = P("fabrika"); v.istasyon = P("ambar"); v.kisla = P("kisla"); v.tankFabrikasi = P("tankfab"); v.ucakFabrikasi = P("ucakfab");
-            v.lokomotif = P("lok"); v.yukVagonu = P("vagon_y"); v.komurVagonu = P("vagon_k"); v.bot = P("bot"); v.cikarmaTeknesi = P("lca"); v.rampa = P("lca_rampa"); v.top25 = P("top25"); v.basamak = P("sandik"); v.mavna = P("mavna"); v.tankGemisi = P("lct"); v.tankRampasi = P("lct_rampa"); v.ucaksavar = P("aa"); v.top = P("top"); v.kumTorbasi = P("kumtorba");
+            v.lokomotif = P("lok"); v.tender = P("tender"); v.yukVagonu = P("vagon_y"); v.komurVagonu = P("vagon_k"); v.bot = P("bot"); v.cikarmaTeknesi = P("lca"); v.rampa = P("lca_rampa"); v.top25 = P("top25"); v.basamak = P("sandik"); v.mavna = P("mavna"); v.tankGemisi = P("lct"); v.tankRampasi = P("lct_rampa"); v.ucaksavar = P("aa"); v.top = P("top"); v.kumTorbasi = P("kumtorba");
             AskerVarligi[] Askerler(string m) => AskerKurucu.Askerler(m);
             v.milletler = new[]
             {
