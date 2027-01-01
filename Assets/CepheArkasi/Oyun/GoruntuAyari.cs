@@ -57,7 +57,7 @@ namespace CepheArkasi.Oyun
         {
             if (kopya == null) return; if (degisti) Uygula(); if (k == null) k = FindAnyObjectByType<CepheKamerasi>(); if (k == null) return;
             if (kameraBekliyor) { kameraBekliyor = false; k.GetComponent<Camera>().GetUniversalAdditionalCameraData().antialiasing = kenar == 0 ? AntialiasingMode.None : kenar == 1 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.SubpixelMorphologicalAntiAliasing; }
-            float u = Mathf.Clamp(k.transform.position.y * 2.6f + 170f, 240f, 2000f); if (Mathf.Abs(kopya.shadowDistance - u) > 15f) kopya.shadowDistance = u;
+            float u = Mathf.Clamp(k.transform.position.y * 2.6f + 170f, 240f, 2700f); if (Mathf.Abs(kopya.shadowDistance - u) > 15f) kopya.shadowDistance = u;
         }
     }
 }

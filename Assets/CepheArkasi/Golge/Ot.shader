@@ -27,7 +27,7 @@ Shader "CepheArkasi/Ot"
             {
                 V o = (V)0; uint en = (uint)(_OtMerkez.w * 2); float2 h = float2(i.id % en, i.id / en) - _OtMerkez.w; float2 hc = floor(_OtMerkez.xz / _OtMerkez.y) + h;
                 float r1 = Rast(hc * 0.0137 + 3.1), r2 = Rast(hc * 0.0193 + 7.7), r3 = Rast(hc * 0.0271 + 1.3); float2 p = (hc + float2(r1, r2)) * _OtMerkez.y;
-                float2 uv = (p + float2(700, 420)) / float2(1400, 1120); float4 a = SAMPLE_TEXTURE2D_LOD(_Ayrinti, sampler_Ayrinti, uv, 0); half3 renk = SAMPLE_TEXTURE2D_LOD(_Renk, sampler_Renk, uv, 0).rgb;
+                float2 uv = (p + float2(700, 840)) / float2(1400, 1540); float4 a = SAMPLE_TEXTURE2D_LOD(_Ayrinti, sampler_Ayrinti, uv, 0); half3 renk = SAMPLE_TEXTURE2D_LOD(_Renk, sampler_Renk, uv, 0).rgb;
                 float y = Yer(uv), e = 1.4 / 1400, dx = Yer(uv + float2(e, 0)) - Yer(uv - float2(e, 0)), dz = Yer(uv + float2(0, e)) - Yer(uv - float2(0, e));
                 float cim = saturate(1 - a.x - a.y - a.z), lum = dot(renk, 0.333), ekin = saturate((renk.r - renk.g * 0.99) * 9) * saturate((lum - 0.17) * 9) * a.x;
                 float u = distance(float3(p.x, y, p.y), _WorldSpaceCameraPos), sinir = _OtMerkez.w * _OtMerkez.y; float2 md = abs(p - _OtMerkez.xz) / sinir; float kenar = 1 - smoothstep(0.72, 1.0, max(md.x, md.y));

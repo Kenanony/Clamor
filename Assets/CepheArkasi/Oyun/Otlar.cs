@@ -7,7 +7,7 @@ namespace CepheArkasi.Oyun
     /// <summary>Kameranın baktığı yerde on binlerce ot tutamını tek çizimle (GPU instancing) gösterir.</summary>
     public sealed class Otlar : MonoBehaviour
     {
-        const int En = 700, Boy = 560;
+        const int En = 700, Boy = 770;
         static readonly int Mz = Shader.PropertyToID("_OtMerkez");
         OyunYoneticisi o; CepheKamerasi k; Mesh tutam; Texture2D temiz; Color32[] boya; bool kirli;
 
@@ -37,7 +37,7 @@ namespace CepheArkasi.Oyun
         {
             foreach (var p in noktalar)
             {
-                int x = Mathf.RoundToInt((p.x + 700f) / 2f), z = Mathf.RoundToInt((p.z + 420f) / 2f), q = Mathf.CeilToInt(r / 2f);
+                int x = Mathf.RoundToInt((p.x + 700f) / 2f), z = Mathf.RoundToInt((p.z + 840f) / 2f), q = Mathf.CeilToInt(r / 2f);
                 for (int j = Mathf.Max(0, z - q); j <= Mathf.Min(Boy - 1, z + q); j++) for (int i = Mathf.Max(0, x - q); i <= Mathf.Min(En - 1, x + q); i++) if ((i - x) * (i - x) + (j - z) * (j - z) <= q * q) boya[j * En + i] = new Color32(255, 255, 255, 255);
             }
             kirli = true;

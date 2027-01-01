@@ -15,13 +15,14 @@ namespace CepheArkasi.Oyun
     /// <summary>Kendi kendine deneme: "Clamor.exe -deneme klasör" bütün bölümleri kurar, oynar, resim ve kayıt bırakıp kapanır.</summary>
     public sealed class Deneme : MonoBehaviour
     {
-        string klasor; readonly List<string> kayit = new List<string>(); int hata; float enKotuKare;
+        /// <summary>Otomatik deneme çalışıyor.</summary>
+        public static bool Acik; string klasor; readonly List<string> kayit = new List<string>(); int hata; float enKotuKare;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Bak()
         {
             var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-deneme"); if (i < 0 || i + 1 >= a.Length) return;
-            var d = new GameObject("Deneme").AddComponent<Deneme>(); d.klasor = a[i + 1]; DontDestroyOnLoad(d.gameObject);
+            var d = new GameObject("Deneme").AddComponent<Deneme>(); d.klasor = a[i + 1]; Acik = true; DontDestroyOnLoad(d.gameObject);
         }
 
         void Yaz(string m) { kayit.Add(m); File.WriteAllLines(Path.Combine(klasor, "deneme.txt"), kayit); }
@@ -169,7 +170,7 @@ namespace CepheArkasi.Oyun
             yield return Kurmaca("Kışla", kis, YapiTuru.Kisla); if (o.Mac.Bul(YapiTuru.Kisla) != null) { yield return SecTikla(o.Insaat.YapiMerkezi(YapiTuru.Kisla)); yield return DugmeyeBas(d, "Üret"); yield return new WaitForSecondsRealtime(0.6f); yield return Cek("panel_kisla"); Not("üretim"); }
             yield return SecTikla(o.Insaat.YapiMerkezi(YapiTuru.Fabrika)); yield return DugmeyeBas(d, "+", 6); yield return new WaitForSecondsRealtime(0.6f); yield return Cek("panel_vagon"); Not("vagon"); Yaz("FARE vagonlar: " + string.Join(",", o.Mac.Vagonlar.Select(v => v.Yuk + ":" + v.Hedef)));
             yield return DugmeyeBas(d, "SAVAŞI BAŞLAT"); yield return new WaitForSecondsRealtime(1f); Not("savaş"); yield return Cek("ogretici_3"); yield return DugmeyeBas(d, "Devam"); yield return new WaitForSecondsRealtime(0.5f); Not("etiket");
-            yield return SecTikla(by); yield return DugmeyeBas(d, "Taşı"); yield return new WaitForSecondsRealtime(0.4f); yield return Cek("panel_tasima"); int h = e >= 2 ? 0 : 4; o.Bolge(h, out var hy, out _); kam.Git(new Vector3(0f, 0f, -20f), 1100f); yield return new WaitForSecondsRealtime(1.6f); yield return Tikla(E(hy)); yield return new WaitForSecondsRealtime(0.8f);
+            yield return SecTikla(by); yield return DugmeyeBas(d, "Taşı"); yield return new WaitForSecondsRealtime(0.4f); yield return Cek("panel_tasima"); int h = e >= 2 ? 0 : 4; o.Bolge(h, out var hy, out _); kam.Git(hy, 700f); yield return new WaitForSecondsRealtime(1.6f); yield return Tikla(E(hy)); yield return new WaitForSecondsRealtime(0.8f);
             Yaz($"FARE taşıma {e}->{h}: yolda {o.Mac.Nakiller.Count}"); Not("taşıma"); yield return Cek("tasima_harita"); yield return DugmeyeBas(d, "Devam"); yield return new WaitForSecondsRealtime(0.6f); Yaz("OGRETICI bitti: " + !og.Acik); o.Hiz = 1f; yield return new WaitForSecondsRealtime(6f);
             if (o.Mac.Nakiller.Count > 0) { var ks = o.GetComponentsInChildren<Transform>().Where(q => q.name.StartsWith(o.Dost.kamyon.name) && q.gameObject.activeInHierarchy).FirstOrDefault(); if (ks != null) { kam.Git(ks.position, 95f); yield return new WaitForSecondsRealtime(2.5f); yield return Cek("tasima_kamyon"); } }
             InputSystem.RemoveDevice(fare);
@@ -244,13 +245,30 @@ namespace CepheArkasi.Oyun
                 if (b == 0) { yield return FareDenemesi(o, ui); yield return SceneManager.LoadSceneAsync(ad); yield return new WaitForSecondsRealtime(2f); o = FindAnyObjectByType<OyunYoneticisi>(); ui = o.GetComponent<OyunArayuzu>(); d = o.GetComponent<UIDocument>(); kam = Camera.main.GetComponent<CepheKamerasi>(); } ui.BrifingKapat(); var m = o.Mac;
                 ui.InsaAc(true); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_01insa"); ui.InsaAc(false); Kur(o); int e = HedefZ(o); o.Secim.Sec(SecimTuru.Bolge, e); kam.Git(o.HedefYeri(e), 520f); ui.YanAc("rapor"); yield return new WaitForSecondsRealtime(3f); yield return Cek($"a{b}_02cephe");
                 foreach (YapiTuru t in new[] { YapiTuru.Kisla, YapiTuru.TankFabrikasi, YapiTuru.Fabrika }) if (m.Bul(t) != null) { if (Mac.UretimBinasi(t)) { m.UretimEkle(t, 0); m.UretimEkle(t, 1); } o.Secim.Sec(SecimTuru.Yapi, (int)t); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_03{t}"); }
-                o.Secim.Sec(SecimTuru.Meydan); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_04meydan"); ui.YanKapat(); o.Secim.Temizle(); m.SavasiBaslat(); yield return Hizli(o, 1.6f); o.Secim.Sec(SecimTuru.Bolge, e); ui.Uyar("Bu cephe dolu"); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_05savas"); ui.YanAc("gunluk"); o.Secim.Temizle(); kam.Git(new Vector3(0f, 0f, -20f), 900f); yield return new WaitForSecondsRealtime(3.2f); yield return Cek($"a{b}_06genis");
+                o.Secim.Sec(SecimTuru.Meydan); yield return new WaitForSecondsRealtime(0.7f); yield return Cek($"a{b}_04meydan"); ui.YanKapat(); o.Secim.Temizle(); m.SavasiBaslat(); yield return Hizli(o, 1.6f); o.Secim.Sec(SecimTuru.Bolge, e); ui.Uyar("Bu cephe dolu"); yield return new WaitForSecondsRealtime(0.8f); yield return Cek($"a{b}_05savas"); yield return BakisTuru(b, o, ui, kam); ui.YanAc("gunluk"); o.Secim.Temizle(); kam.Git(new Vector3(0f, 0f, -20f), 900f); yield return new WaitForSecondsRealtime(3.2f); yield return Cek($"a{b}_06genis");
                 typeof(Mac).GetProperty("Durum").SetValue(m, b == 0 ? MacDurumu.Kazanildi : MacDurumu.Kaybedildi); yield return new WaitForSecondsRealtime(1.5f); yield return Cek($"a{b}_07sonuc"); Yaz($"BASARIM {ad}: " + string.Join(",", BasarimTakip.Hepsi.Where(q => Basarimlar.Var(q.Kod)).Select(q => q.Kod)));
             }
             Yaz("BASARIM " + string.Join(",", BasarimTakip.Hepsi.Where(q => Basarimlar.Var(q.Kod)).Select(q => q.Kod)));
             Oturum.DenemeAcik = 2; yield return SceneManager.LoadSceneAsync("AnaMenu"); yield return new WaitForSecondsRealtime(1.5f); yield return Cek("a9_menu"); yield return AyarTuru(FindAnyObjectByType<AnaMenu>().GetComponent<UIDocument>(), "a9", false);
             yield return SceneManager.LoadSceneAsync("sedan"); yield return new WaitForSecondsRealtime(2f); var o2 = FindAnyObjectByType<OyunYoneticisi>(); var u2 = o2.GetComponent<OyunArayuzu>(); u2.BrifingKapat(); Kur(o2); o2.Mac.SavasiBaslat(); yield return new WaitForSecondsRealtime(1f); o2.Secim.Sec(SecimTuru.Depo); yield return null; yield return null; yield return Esc(); Yaz($"ESC seçimi bıraktı: {o2.Secim.Tur == SecimTuru.Yok} menü kapalı: {!Pencere.Acik}");
             yield return AyarTuru(u2.GetComponent<UIDocument>(), "a8", true);
+        }
+
+        /// <summary>Alt ile bakış, üsse dönüş, mini harita ve birlik simgeleri sanal klavye ve fareyle denenir.</summary>
+        IEnumerator BakisTuru(int b, OyunYoneticisi o, OyunArayuzu ui, CepheKamerasi kam)
+        {
+            var d = ui.GetComponent<UIDocument>(); if (tus == null) yield return Esc(); tus.MakeCurrent(); if (fare == null || !fare.added) fare = InputSystem.AddDevice<Mouse>("SanalFare"); fare.MakeCurrent(); yield return null; Pencere.Kapat(); o.Secim.Temizle(); ui.YanKapat(); float ol = Screen.height / d.rootVisualElement.panel.visualTree.layout.height; Vector2 E(Vector2 p) => new Vector2(p.x * ol, Screen.height - p.y * ol);
+            IEnumerator Tus(Key k) { InputSystem.QueueStateEvent(tus, new KeyboardState(k)); yield return null; yield return null; InputSystem.QueueStateEvent(tus, new KeyboardState()); yield return null; yield return null; }
+            yield return Tus(Key.B); yield return new WaitForSecondsRealtime(2f); Yaz($"BAKIS {b} üs uzaklığı {(kam.hedef - CepheKamerasi.UsOrtasi(o)).magnitude:0}"); yield return Cek($"k{b}_1us");
+            kam.TumHarita(); yield return new WaitForSecondsRealtime(2.5f); yield return Cek($"k{b}_2tumu");
+            kam.Git(o.HedefYeri(HedefZ(o)) - new Vector3(0f, 0f, 30f), 200f); yield return new WaitForSecondsRealtime(2.5f); yield return Cek($"k{b}_3once");
+            foreach (var (dx, dy, ad) in new[] { (50f, 12f, "sag"), (-95f, 0f, "sol"), (160f, -14f, "arka") }) { for (int i = 0; i < 14; i++) { InputSystem.QueueStateEvent(tus, new KeyboardState(Key.LeftAlt)); InputSystem.QueueStateEvent(fare, new MouseState { position = new Vector2(960f, 540f), delta = new Vector2(dx, dy) }); yield return null; } InputSystem.QueueStateEvent(fare, new MouseState { position = new Vector2(960f, 540f) }); yield return new WaitForSecondsRealtime(0.5f); Yaz($"BAKIS {b} {ad} yaw {kam.Yaw:0} dik {kam.Dik:0} serbest {CepheKamerasi.SerbestBakis}"); yield return Cek($"k{b}_4{ad}"); }
+            InputSystem.QueueStateEvent(tus, new KeyboardState()); yield return new WaitForSecondsRealtime(1.5f); Yaz($"BAKIS {b} bırakınca yaw {kam.Yaw:0.0} serbest {CepheKamerasi.SerbestBakis}");
+            var w = ui.Mini.worldBound; Vector3 hd = o.Harita.meydan.V; yield return Tikla(E(w.position + OyunArayuzu.MiniYer(hd) * (w.width / ui.Mini.layout.width))); yield return new WaitForSecondsRealtime(1.5f); Yaz($"BAKIS {b} mini harita farkı {new Vector2(kam.hedef.x - hd.x, kam.hedef.z - hd.z).magnitude:0}");
+            for (int s = 0; s < 3; s++)
+            {
+                var q = ui.BirlikSimgesi(s, 0) as Button; if (q == null) { Yaz($"BAKIS {b} satır {s} boş"); continue; } yield return Tikla(E(q.worldBound.center)); q = ui.BirlikSimgesi(s, 0) as Button; if (s == 0) Yaz($"BAKIS {b} tek tık: {o.Secim.Tur} {o.Secim.Sira}"); yield return Tikla(E(q.worldBound.center)); yield return new WaitForSecondsRealtime(2.5f); Yaz($"BAKIS {b} satır {s} izliyor {kam.Izliyor} uzaklık {kam.mesafe:0}"); yield return Cek($"k{b}_5simge{s}"); yield return new WaitForSecondsRealtime(3f); yield return Cek($"k{b}_6simge{s}"); o.Secim.Temizle();
+            }
         }
 
         Keyboard tus;
@@ -439,8 +457,8 @@ namespace CepheArkasi.Oyun
 
         Vector3? Doseme(OyunYoneticisi o, Vector3 a, Vector3 b, HashSet<Vector2Int> yasak, bool sonuncu)
         {
-            const float G = 14f; int Nx = 100, Nz = 60; Vector2Int H(Vector3 p) => new Vector2Int(Mathf.Clamp(Mathf.RoundToInt((p.x + 700f) / G), 0, Nx - 1), Mathf.Clamp(Mathf.RoundToInt((p.z + 420f) / G), 0, Nz - 1));
-            Vector3 D(Vector2Int q) => o.Zemin(q.x * G - 700f, q.y * G - 420f); Vector2Int s = H(a), e = H(b);
+            const float G = 14f; int Nx = 100, Nz = 90; Vector2Int H(Vector3 p) => new Vector2Int(Mathf.Clamp(Mathf.RoundToInt((p.x + 700f) / G), 0, Nx - 1), Mathf.Clamp(Mathf.RoundToInt((p.z + 840f) / G), 0, Nz - 1));
+            Vector3 D(Vector2Int q) => o.Zemin(q.x * G - 700f, q.y * G - 840f); Vector2Int s = H(a), e = H(b);
             var g = new Dictionary<Vector2Int, float> { [s] = 0f }; var once = new Dictionary<Vector2Int, Vector2Int>(); var acik = new List<Vector2Int> { s }; var kapali = new HashSet<Vector2Int>();
             while (acik.Count > 0)
             {

@@ -269,6 +269,21 @@ namespace CepheArkasi.Oyun
         // Düşmanın bölgedeki birlikleri sırayla bu sınıflardan gelir.
         static readonly Sinif[] SaldiranDizi = { Sinif.Tufekli, Sinif.Hucum, Sinif.Tufekli, Sinif.Makineli, Sinif.Hucum, Sinif.Tanksavar, Sinif.Tufekli }, SavunanDizi = { Sinif.Makineli, Sinif.Tufekli, Sinif.Tanksavar, Sinif.Tufekli, Sinif.Makineli, Sinif.Tufekli };
 
+        /// <summary>Cephedeki k. birliğin o anki yeri: manganın ortası ya da tankın kendisi. Daha gelmediyse cephenin yeri.</summary>
+        public Vector3 BirlikYeri(int bolge, int k, bool tank)
+        {
+            int id = (o.Mac.Ayar.Cikarma ? 100000 : 0) + bolge * 1000 + (tank ? k : k * 10); if (Bul(id, tank) is Vector3 p) return p; o.Bolge(bolge, out var y, out _); return y;
+        }
+        /// <summary>Yedekte bekleyen birliğin yeri; altıdan sonrası gösterilmez, binanın önü verilir.</summary>
+        public Vector3 YedekYeri(int k, bool tank) { if (Bul(200000 + (tank ? Mathf.Min(k, 5) : Mathf.Min(k, 5) * 10), tank) is Vector3 p) return p; var b = o.Insaat.YapiNesnesi(tank ? YapiTuru.TankFabrikasi : YapiTuru.Kisla); return b != null ? b.position : o.Zemin(o.Harita.depo.V); }
+        Vector3? Bul(int id, bool tank)
+        {
+            if (tank) return araclar.TryGetValue(id, out var a) ? a.t.position : (Vector3?)null;
+            Vector3 t = Vector3.zero; int n = 0; for (int j = 0; j < 6; j++) if (erler.TryGetValue(id + j, out var e)) { t += e.t.position; n++; } return n > 0 ? t / n : (Vector3?)null;
+        }
+        /// <summary>Mini haritada gösterilen düşman birlikleri: yalnız sahnede görünenler.</summary>
+        public void Dusmanlar(List<Vector3> l) { foreach (var q in dusmanEr) for (int i = 0; i < q.Count; i += 6) l.Add(q[i].t.position); foreach (var q in dusmanTank) foreach (var a in q) l.Add(a.t.position); }
+
         static Sinif DostSinifi(Bolge b, int k) { for (int s = 0; s < b.Askerler.Length; s++) { if (k < b.Askerler[s]) return (Sinif)s; k -= b.Askerler[s]; } return Sinif.Tufekli; }
 
         /// <summary>Tank evin içine girmesin: boş yer bulana kadar geriye ve yana kayar.</summary>

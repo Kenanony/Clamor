@@ -73,13 +73,13 @@ namespace CepheArkasi.Oyun
 
         void Update()
         {
-            UstYazi = ""; ust.enabled = false; if (Pencere.Acik) return;
+            UstYazi = ""; ust.enabled = false; if (Pencere.Acik) return; bool serbest = CepheKamerasi.SerbestBakis;
             var f = Mouse.current; var k = Keyboard.current; bool bitti = o.Mac.Durum == MacDurumu.Kazanildi || o.Mac.Durum == MacDurumu.Kaybedildi;
             if (o.Insaat.Arac != InsaatAraci.Yok || bitti) { if (Tur != SecimTuru.Yok) { Tur = SecimTuru.Yok; No++; } halka.enabled = false; return; }
             if (Tur == SecimTuru.Yapi && o.Mac.Bul((YapiTuru)Sira) == null || Tur == SecimTuru.Tren && !tasit.TrenVar || Tur == SecimTuru.Bolge && Sira >= o.Mac.Bolgeler.Length) { Tur = SecimTuru.Yok; No++; }
             if (Tur == SecimTuru.Yok) halka.enabled = false; else { Vector3 m = Merkez(Tur, Sira, out float r); Ciz(o, halka, m, r + Mathf.Sin(Time.unscaledTime * 3f)); }
             if (k != null && k.escapeKey.wasPressedThisFrame || f != null && f.rightButton.wasPressedThisFrame) { if (Tasinan != null) { Tasinan = null; No++; } else Temizle(); return; }
-            if (f == null || OyunArayuzu.FareArayuzde || Camera.main == null) return;
+            if (f == null || serbest || OyunArayuzu.FareArayuzde || Camera.main == null) return;
             if (!o.Insaat.Isin(Camera.main.ScreenPointToRay(f.position.ReadValue()), out var p)) return;
             bool var = Altinda(p, out var t, out int s);
             if (var) { Ciz(o, ust, Merkez(t, s, out float r2), r2); UstYazi = Tasinan != null && t == SecimTuru.Bolge ? "Buraya gönder: " + Ad(t, s) : Ad(t, s); } else if (Tasinan != null) UstYazi = "Hedef cepheye tıkla";

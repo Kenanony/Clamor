@@ -72,7 +72,7 @@ namespace CepheArkasi.Oyun
         {
             p = Vector3.zero;
             var f = Mouse.current; var c = Camera.main;
-            if (f == null || c == null || OyunArayuzu.FareArayuzde) return false;
+            if (f == null || c == null || CepheKamerasi.SerbestBakis || OyunArayuzu.FareArayuzde) return false;
             if (!arazi.Raycast(c.ScreenPointToRay(f.position.ReadValue()), out var v, 5000f)) return false;
             p = v.point; return true;
         }

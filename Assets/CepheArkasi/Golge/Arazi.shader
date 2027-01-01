@@ -28,7 +28,7 @@ Shader "CepheArkasi/Arazi"
     #define BOY_KUM 0.14
     #define BOY_KAYA 0.085
 
-    float2 HaritaUV(float3 w) { return (w.xz + float2(700, 420)) / float2(1400, 1120); }
+    float2 HaritaUV(float3 w) { return (w.xz + float2(700, 840)) / float2(1400, 1540); }
     // Yerel yükseklik: sınıfların kabartma haritaları ağırlıkla karışır.
     float Yukseklik(float2 p, float4 a, float lod)
     {

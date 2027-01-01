@@ -69,6 +69,9 @@ TrenKur();
         readonly Dictionary<Nakil, DenizKolu> denizde = new Dictionary<Nakil, DenizKolu>(); readonly List<Nakil> denizSil = new List<Nakil>();
         public Transform DenizTakviyesi { get { foreach (var k in denizde.Values) return k.t; return null; } }
 
+        /// <summary>Yoldaki birliğin kamyonu, tankı ya da teknesi.</summary>
+        public Vector3? Yeri(Nakil n) { Vector3? p = denizde.TryGetValue(n, out var d) && d.t != null ? d.t.position : kollar.TryGetValue(n, out var k) && k.t.Count > 0 ? k.t[0].position : (Vector3?)null; return p is Vector3 q && q.y > -100f ? p : null; }
+
         /// <summary>Çıkarmada takviye kamyonla değil gemiyle gider: piyade çıkarma teknesinde, tank tank gemisinde.</summary>
         void DenizKollari()
         {

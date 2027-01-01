@@ -10,7 +10,7 @@ namespace CepheArkasi.Oyun
         /// <summary>Yönlü taban dikdörtgeni; ust yapının tepesidir.</summary>
         public struct Kutu { public Vector3 yer, sag, ileri; public float x0, x1, z0, z1, ust; }
 
-        const float A = 1.5f; const int Nx = 740, Nz = 560; const float X0 = -555f, Z0 = -415f;
+        const float A = 1.5f; const int Nx = 740, Nz = 840; const float X0 = -555f, Z0 = -835f;
         readonly byte[] dolu = new byte[Nx * Nz];
         readonly List<Nesne> evler = new List<Nesne>(), kucukler = new List<Nesne>(); readonly List<Kutu> tablalar = new List<Kutu>(); readonly Dictionary<Transform, Kutu> yapilar = new Dictionary<Transform, Kutu>(); readonly List<Kutu> sabit = new List<Kutu>();
         readonly Agaclar agac; readonly Otlar ot; readonly HaritaYolu[] yollar; readonly float[] yolUzak = new float[Nx * Nz];

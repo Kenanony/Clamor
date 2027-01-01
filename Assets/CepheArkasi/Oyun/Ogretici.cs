@@ -22,7 +22,7 @@ namespace CepheArkasi.Oyun
 
         void Kur()
         {
-            kutu = Stil.NotKagidi(u.Kok, 16f); var s = kutu.style; s.position = Position.Absolute; s.left = 14f; s.bottom = 76f; s.width = 470f;
+            kutu = Stil.NotKagidi(u.Kok, 16f); var s = kutu.style; s.position = Position.Absolute; s.left = 372f; s.bottom = 76f; s.width = 470f;
             var b = Stil.Sira(kutu, Justify.SpaceBetween); sayac = Stil.Daktilo(b, "", 15f, Stil.Soluk); Stil.Dugme(b, "Öğreticiyi kapat", () => { Oturum.OgreticiAcik = false; Kapat(); o.Ses?.Cal("tik", 0.5f); }, 14f, null, "Ana menüden yeniden açılır");
             baslik = Stil.Bas(kutu, "", 27f, Stil.Kirmizi); baslik.style.marginTop = 4f; metin = Stil.Yaz(kutu, "", 18f); metin.style.marginTop = 6f; metin.enableRichText = true; devam = Stil.Dugme(kutu, "Devam", () => { o.Ses?.Cal("tik", 0.5f); Ilerle(); }, 20f, Stil.Kirmizi, null, "devam"); devam.style.marginTop = 10f; devam.style.height = 46f;
             cerceve = new VisualElement(); cerceve.pickingMode = PickingMode.Ignore; cerceve.style.position = Position.Absolute; Stil.Kose(cerceve, 7f); u.Kok.Add(cerceve); Stil.Goster(cerceve, false);
@@ -42,7 +42,7 @@ namespace CepheArkasi.Oyun
         {
             bool cik = M.Ayar.Cikarma; var kam = Camera.main.GetComponent<CepheKamerasi>(); kamera = kam.hedef; kameraUzak = kam.mesafe;
             void A(string b, string m, Func<bool> bitti, Func<Vector3?> yer = null, Func<VisualElement> dugme = null, bool devam = false, bool savasta = false, float uzaklik = 0f) => adimlar.Add(new Adim { Baslik = b, Metin = m, Bitti = bitti, Yer = yer, Dugme = dugme, Devam = devam, Savasta = savasta, Uzaklik = uzaklik });
-            A("Haritayı gez", "<b>WASD</b> ile haritada gez, <b>fare tekerleğiyle</b> yaklaş. Planlamada süre yok, acele etme.", () => (kam.hedef - kamera).magnitude > 60f || Mathf.Abs(kam.mesafe - kameraUzak) > 160f);
+            A("Haritayı gez", "<b>WASD</b> ile haritada gez, <b>fare tekerleğiyle</b> yaklaş. <b>Alt</b> tuşunu basılı tutup fareyle etrafına bak. Soldaki <b>küçük haritada</b> tıkladığın yere gidersin, <b>B</b> üssüne döner.", () => (kam.hedef - kamera).magnitude > 60f || Mathf.Abs(kam.mesafe - kameraUzak) > 160f);
             A("Kömür madeni", "Tren kömürle yürür. Alttaki <b>İNŞA ET</b> düğmesine bas, <b>Maden</b>'i seç, sonra yeşil halkadaki kömür yatağına tıkla.", () => M.Bul(YapiTuru.Maden) != null, () => o.Zemin(o.Harita.yatak[0].V), () => Arac(InsaatAraci.Maden), uzaklik: 520f);
             A("Fabrika", "<b>Fabrika</b>'yı seç ve madenin yakınına, düz bir yere kur. İmleç yeşilse yer uygundur. <b>R</b> tuşu binayı döndürür.", () => M.Bul(YapiTuru.Fabrika) != null, null, () => Arac(InsaatAraci.Fabrika));
             A("Cephe istasyonu", cik ? "<b>İstasyon</b>'u kendi kıyındaki iskelelerin yakınına kur. Tren yükü burada indirir." : "<b>İstasyon</b>'u cepheye yakın kur. Tren yükü burada indirir, yakın cepheler daha çok yük alır.", () => M.Bul(YapiTuru.Istasyon) != null, () => cik ? o.Zemin(0f, -190f) : Bolge(EnOlasi()) - new Vector3(0f, 0f, 80f), () => Arac(InsaatAraci.Istasyon), uzaklik: 620f);

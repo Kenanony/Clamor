@@ -384,15 +384,15 @@ namespace CepheArkasi.EditorAraclari
             // Arazi
             string ty = d + ad + "_Arazi.asset"; AssetDatabase.DeleteAsset(ty);
             var td = new TerrainData { heightmapResolution = 2049, alphamapResolution = 16, baseMapResolution = 1024 };
-            td.size = new Vector3(1400f, 92f, 1120f);
+            td.size = new Vector3(1400f, 92f, 1540f);
             var ham = File.ReadAllBytes(d + ad + "_yukseklik.raw"); var h = new float[2049, 2049];
             for (int z = 0, i = 0; z < 2049; z++) for (int x = 0; x < 2049; x++, i += 2) h[z, x] = (ham[i] | (ham[i + 1] << 8)) / 65535f;
             td.SetHeights(0, 0, h);
             AssetDatabase.CreateAsset(td, ty);
             string ky = d + ad + "_Katman.terrainlayer"; AssetDatabase.DeleteAsset(ky);
-            var kat = new TerrainLayer { diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(d + ad + "_renk.jpg"), tileSize = new Vector2(1400f, 1120f), smoothness = 0f, metallic = 0f, specular = Color.black, smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };
+            var kat = new TerrainLayer { diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(d + ad + "_renk.jpg"), tileSize = new Vector2(1400f, 1540f), smoothness = 0f, metallic = 0f, specular = Color.black, smoothnessSource = TerrainLayerSmoothnessSource.ConstantOnly };
             AssetDatabase.CreateAsset(kat, ky); td.terrainLayers = new[] { kat };
-            var ag = Terrain.CreateTerrainGameObject(td); ag.name = "Arazi"; ag.transform.SetParent(kok.transform); ag.transform.position = new Vector3(-700f, -12f, -420f);
+            var ag = Terrain.CreateTerrainGameObject(td); ag.name = "Arazi"; ag.transform.SetParent(kok.transform); ag.transform.position = new Vector3(-700f, -12f, -840f);
             var t = ag.GetComponent<Terrain>(); t.heightmapPixelError = 2.5f; t.basemapDistance = 20000f; t.drawInstanced = false; t.shadowCastingMode = ShadowCastingMode.On;
             t.materialTemplate = Mal(d + ad + "_Arazi.mat", Shader.Find("CepheArkasi/Arazi"), m =>
             {
@@ -412,7 +412,7 @@ namespace CepheArkasi.EditorAraclari
             foreach (var q in satirlar)
             {
                 int a = System.Array.IndexOf(AgacAdlari, q[0]);
-                if (a >= 0) { agaclar.Add(new TreeInstance { prototypeIndex = a, position = new Vector3((F(q[1]) + 700f) / 1400f, (Oturt(td, h, q[0], F(q[1]), F(q[2]), F(q[3])) + 12f) / 92f, (F(q[3]) + 420f) / 1120f), widthScale = F(q[5]), heightScale = F(q[5]), rotation = F(q[4]) * Mathf.Deg2Rad, color = Color.white, lightmapColor = Color.white }); continue; }
+                if (a >= 0) { agaclar.Add(new TreeInstance { prototypeIndex = a, position = new Vector3((F(q[1]) + 700f) / 1400f, (Oturt(td, h, q[0], F(q[1]), F(q[2]), F(q[3])) + 12f) / 92f, (F(q[3]) + 840f) / 1540f), widthScale = F(q[5]), heightScale = F(q[5]), rotation = F(q[4]) * Mathf.Deg2Rad, color = Color.white, lightmapColor = Color.white }); continue; }
                 var pf = AssetDatabase.LoadAssetAtPath<GameObject>(Har + "Prefab/" + q[0] + ".prefab");
                 if (pf == null) { eksik.Add(q[0]); continue; }
                 if (!gruplar.TryGetValue(q[0], out var gr)) { gr = new GameObject(q[0]).transform; gr.SetParent(kok.transform); gruplar[q[0]] = gr; }
@@ -436,7 +436,7 @@ namespace CepheArkasi.EditorAraclari
             // Su
             var mesh = new Mesh { name = ad + "_su", indexFormat = IndexFormat.UInt32 }; int nx = 300, nz = 240;
             var vv = new Vector3[(nx + 1) * (nz + 1)]; var uv = new Vector2[vv.Length]; var nn = new Vector3[vv.Length]; var tg = new Vector4[vv.Length]; var uc = new int[nx * nz * 6];
-            for (int z = 0, i = 0; z <= nz; z++) for (int x = 0; x <= nx; x++, i++) { uv[i] = new Vector2(x / (float)nx * 3f - 1f, z / (float)nz * 3f - 1f); vv[i] = new Vector3(-700f + 1400f * uv[i].x, 0f, -420f + 1120f * uv[i].y); nn[i] = Vector3.up; tg[i] = new Vector4(1f, 0f, 0f, 1f); }
+            for (int z = 0, i = 0; z <= nz; z++) for (int x = 0; x <= nx; x++, i++) { uv[i] = new Vector2(x / (float)nx * 3f - 1f, z / (float)nz * 3f - 1f); vv[i] = new Vector3(-700f + 1400f * uv[i].x, 0f, -840f + 1540f * uv[i].y); nn[i] = Vector3.up; tg[i] = new Vector4(1f, 0f, 0f, 1f); }
             for (int z = 0, i = 0; z < nz; z++) for (int x = 0; x < nx; x++) { int a = z * (nx + 1) + x, b = a + nx + 1; uc[i++] = a; uc[i++] = b; uc[i++] = a + 1; uc[i++] = a + 1; uc[i++] = b; uc[i++] = b + 1; }
             mesh.vertices = vv; mesh.uv = uv; mesh.normals = nn; mesh.tangents = tg; mesh.triangles = uc; mesh.RecalculateBounds();
             string my = d + ad + "_SuMesh.asset"; AssetDatabase.DeleteAsset(my); AssetDatabase.CreateAsset(mesh, my);
@@ -452,7 +452,7 @@ namespace CepheArkasi.EditorAraclari
         /// <summary>Yamaçtaki evler toprağa gömülmesin: evin altı düzlenir, çevresi yumuşak bir şevle araziye bağlanır.</summary>
         static void EvleriDuzle(TerrainData td, string csv)
         {
-            float F(string q) => float.Parse(q, C); int R = 2049; var h = td.GetHeights(0, 0, R, R); float mx = 1400f / (R - 1), mz = 1120f / (R - 1); var boy = new Dictionary<string, Bounds>(); int say = 0; float en = 0f;
+            float F(string q) => float.Parse(q, C); int R = 2049; var h = td.GetHeights(0, 0, R, R); float mx = 1400f / (R - 1), mz = 1540f / (R - 1); var boy = new Dictionary<string, Bounds>(); int say = 0; float en = 0f;
             foreach (var q in File.ReadAllLines(csv).Skip(1).Select(x => x.Split(';')).Where(x => x.Length > 5 && EvMi(x[0])))
             {
                 if (!boy.TryGetValue(q[0], out var b))
@@ -462,11 +462,11 @@ namespace CepheArkasi.EditorAraclari
                     boy[q[0]] = b;
                 }
                 float o = F(q[5]), x0 = F(q[1]), z0 = F(q[3]); var d = Quaternion.Euler(0f, F(q[4]), 0f); Vector3 c = new Vector3(x0, 0f, z0) + d * new Vector3(b.center.x * o, 0f, b.center.z * o); float ex = Mathf.Min(b.extents.x * o, 24f) + 0.6f, ez = Mathf.Min(b.extents.z * o, 24f) + 0.6f; const float S = 16f;
-                float yer = F(q[2]); int ci = Mathf.RoundToInt((c.x + 700f) / mx), cj = Mathf.RoundToInt((c.z + 420f) / mz), r = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mx), rz = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mz); if (yer < 1.2f) continue;
+                float yer = F(q[2]); int ci = Mathf.RoundToInt((c.x + 700f) / mx), cj = Mathf.RoundToInt((c.z + 840f) / mz), r = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mx), rz = Mathf.CeilToInt((Mathf.Max(ex, ez) * 1.42f + S) / mz); if (yer < 1.2f) continue;
                 float y = (yer + 12f) / 92f; var ters = Quaternion.Inverse(d); say++;
                 for (int j = Mathf.Max(0, cj - rz); j <= Mathf.Min(R - 1, cj + rz); j++) for (int i = Mathf.Max(0, ci - r); i <= Mathf.Min(R - 1, ci + r); i++)
                 {
-                    Vector3 p = ters * new Vector3(-700f + i * mx - c.x, 0f, -420f + j * mz - c.z); float u = new Vector2(Mathf.Max(0f, Mathf.Abs(p.x) - ex), Mathf.Max(0f, Mathf.Abs(p.z) - ez)).magnitude; if (u >= S) continue;
+                    Vector3 p = ters * new Vector3(-700f + i * mx - c.x, 0f, -840f + j * mz - c.z); float u = new Vector2(Mathf.Max(0f, Mathf.Abs(p.x) - ex), Mathf.Max(0f, Mathf.Abs(p.z) - ez)).magnitude; if (u >= S) continue;
                     float eski = h[j, i]; if (eski * 92f - 12f < 0.6f) continue; en = Mathf.Max(en, Mathf.Abs(eski - y) * 92f * (u <= 0f ? 1f : 0f)); h[j, i] = Mathf.Lerp(y, eski, Mathf.SmoothStep(0f, 1f, u / S));
                 }
             }
@@ -476,7 +476,7 @@ namespace CepheArkasi.EditorAraclari
         /// <summary>Düzlenen yerdeki ağaç ve eşyayı yeni yüksekliğe indirir ya da kaldırır.</summary>
         static float Oturt(TerrainData td, float[,] eski, string ad, float x, float y, float z)
         {
-            if (EvMi(ad)) return y; int i = Mathf.Clamp(Mathf.RoundToInt((x + 700f) / 1400f * 2048f), 0, 2048), j = Mathf.Clamp(Mathf.RoundToInt((z + 420f) / 1120f * 2048f), 0, 2048);
+            if (EvMi(ad)) return y; int i = Mathf.Clamp(Mathf.RoundToInt((x + 700f) / 1400f * 2048f), 0, 2048), j = Mathf.Clamp(Mathf.RoundToInt((z + 840f) / 1540f * 2048f), 0, 2048);
             return y + (td.GetHeight(i, j) - eski[j, i] * 92f);
         }
 
@@ -487,7 +487,7 @@ namespace CepheArkasi.EditorAraclari
             for (int z = 0, i = 0; z <= nz; z++) for (int x = 0; x <= nx; x++, i++)
             {
                 float a = x / (float)nx * 3f - 1f, b = z / (float)nz * 3f - 1f, ma = Mathf.PingPong(a + 2f, 1f), mb = Mathf.PingPong(b + 2f, 1f); ma = a >= 0f && a <= 1f ? a : ma; mb = b >= 0f && b <= 1f ? b : mb;
-                float kenar = Mathf.Clamp01(Mathf.Max(Mathf.Max(-a, a - 1f), Mathf.Max(-b, b - 1f)) * 4f); u[i] = new Vector2(a, b); v[i] = new Vector3(-700f + 1400f * a, -12f + 92f * h[Mathf.RoundToInt(mb * 2048f), Mathf.RoundToInt(ma * 2048f)] - 0.25f, -420f + 1120f * b); if (kenar > 0f && v[i].y > 2f) v[i].y *= 1f + 0.12f * kenar;
+                float kenar = Mathf.Clamp01(Mathf.Max(Mathf.Max(-a, a - 1f), Mathf.Max(-b, b - 1f)) * 4f); u[i] = new Vector2(a, b); v[i] = new Vector3(-700f + 1400f * a, -12f + 92f * h[Mathf.RoundToInt(mb * 2048f), Mathf.RoundToInt(ma * 2048f)] - 0.25f, -840f + 1540f * b); if (kenar > 0f && v[i].y > 2f) v[i].y *= 1f + 0.12f * kenar;
             }
             for (int z = 0; z < nz; z++) for (int x = 0; x < nx; x++) { if (x >= nx / 3 && x < nx * 2 / 3 && z >= nz / 3 && z < nz * 2 / 3) continue; int a = z * (nx + 1) + x, b = a + nx + 1; t.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 }); }
             var m = new Mesh { name = ad + "_ufuk", indexFormat = IndexFormat.UInt32 }; m.vertices = v; m.uv = u; m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds(); string y = d + ad + "_Ufuk.asset"; AssetDatabase.DeleteAsset(y); AssetDatabase.CreateAsset(m, y);

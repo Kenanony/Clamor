@@ -95,8 +95,8 @@ namespace CepheArkasi.Oyun
         /// <summary>Yol ve pist altında arazinin kabartısını kapatır; taş ve ot asfalttan fışkırmaz.</summary>
         public void KabartiKapat(List<Vector3> n, float r)
         {
-            const int En = 1400, Bo = 1120; if (duzMaske == null) { duzMaske = new Texture2D(En, Bo, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp }; duzBoya = new Color32[En * Bo]; duzMaske.SetPixels32(duzBoya); duzMaske.Apply(false); Shader.SetGlobalTexture("_DuzMaske", duzMaske); }
-            for (int i = 1; i < n.Count; i++) { float d = Vector3.Distance(n[i - 1], n[i]); for (float s = 0f; s <= d; s += 1f) { Vector3 p = Vector3.Lerp(n[i - 1], n[i], d < 0.01f ? 0f : s / d); int cx = Mathf.RoundToInt(p.x + 699.5f), cz = Mathf.RoundToInt(p.z + 419.5f), q = Mathf.CeilToInt(r + 1.5f); for (int z = Mathf.Max(0, cz - q); z <= Mathf.Min(Bo - 1, cz + q); z++) for (int x = Mathf.Max(0, cx - q); x <= Mathf.Min(En - 1, cx + q); x++) { float dx = x - 699.5f - p.x, dz = z - 419.5f - p.z; byte v = (byte)(255f * Mathf.Clamp01((r + 1.5f - Mathf.Sqrt(dx * dx + dz * dz)) / 1.5f)); int k = z * En + x; if (v > duzBoya[k].r) duzBoya[k] = new Color32(v, v, v, 255); } } }
+            const int En = 1400, Bo = 1540; if (duzMaske == null) { duzMaske = new Texture2D(En, Bo, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp }; duzBoya = new Color32[En * Bo]; duzMaske.SetPixels32(duzBoya); duzMaske.Apply(false); Shader.SetGlobalTexture("_DuzMaske", duzMaske); }
+            for (int i = 1; i < n.Count; i++) { float d = Vector3.Distance(n[i - 1], n[i]); for (float s = 0f; s <= d; s += 1f) { Vector3 p = Vector3.Lerp(n[i - 1], n[i], d < 0.01f ? 0f : s / d); int cx = Mathf.RoundToInt(p.x + 699.5f), cz = Mathf.RoundToInt(p.z + 839.5f), q = Mathf.CeilToInt(r + 1.5f); for (int z = Mathf.Max(0, cz - q); z <= Mathf.Min(Bo - 1, cz + q); z++) for (int x = Mathf.Max(0, cx - q); x <= Mathf.Min(En - 1, cx + q); x++) { float dx = x - 699.5f - p.x, dz = z - 839.5f - p.z; byte v = (byte)(255f * Mathf.Clamp01((r + 1.5f - Mathf.Sqrt(dx * dx + dz * dz)) / 1.5f)); int k = z * En + x; if (v > duzBoya[k].r) duzBoya[k] = new Color32(v, v, v, 255); } } }
             duzKirli = true;
         }
         // ---------------- Bomba çukurları ----------------
@@ -132,11 +132,11 @@ namespace CepheArkasi.Oyun
         /// <summary>Savrulan taze toprak (G) ve is (R) arazi gölgelendiricisine maskeyle gider.</summary>
         void CukurBoya(Vector3 p, float r)
         {
-            const int En = 1400, Bo = 1120; if (cukurMaske == null) { cukurMaske = new Texture2D(En, Bo, TextureFormat.RG16, false, true) { wrapMode = TextureWrapMode.Clamp }; var bos = cukurMaske.GetRawTextureData<byte>(); for (int i = 0; i < bos.Length; i++) bos[i] = 0; cukurMaske.Apply(false); Shader.SetGlobalTexture("_CukurMaske", cukurMaske); }
+            const int En = 1400, Bo = 1540; if (cukurMaske == null) { cukurMaske = new Texture2D(En, Bo, TextureFormat.RG16, false, true) { wrapMode = TextureWrapMode.Clamp }; var bos = cukurMaske.GetRawTextureData<byte>(); for (int i = 0; i < bos.Length; i++) bos[i] = 0; cukurMaske.Apply(false); Shader.SetGlobalTexture("_CukurMaske", cukurMaske); }
             var m = cukurMaske.GetRawTextureData<byte>(); float R = r * 3f; float faz = Random.value * 6.28f;
-            for (int z = Mathf.Max(0, (int)(p.z + 420f - R)); z <= Mathf.Min(Bo - 1, (int)(p.z + 420f + R)); z++) for (int x = Mathf.Max(0, (int)(p.x + 700f - R)); x <= Mathf.Min(En - 1, (int)(p.x + 700f + R)); x++)
+            for (int z = Mathf.Max(0, (int)(p.z + 840f - R)); z <= Mathf.Min(Bo - 1, (int)(p.z + 840f + R)); z++) for (int x = Mathf.Max(0, (int)(p.x + 700f - R)); x <= Mathf.Min(En - 1, (int)(p.x + 700f + R)); x++)
             {
-                float dx = x + 0.5f - 700f - p.x, dz = z + 0.5f - 420f - p.z, a = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / r, isin = 1f + 0.35f * Mathf.Sin(a * 9f + faz) * Mathf.Sin(a * 4f - faz); int k = (z * En + x) * 2;
+                float dx = x + 0.5f - 700f - p.x, dz = z + 0.5f - 840f - p.z, a = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / r, isin = 1f + 0.35f * Mathf.Sin(a * 9f + faz) * Mathf.Sin(a * 4f - faz); int k = (z * En + x) * 2;
                 m[k + 1] = (byte)Mathf.Max(m[k + 1], 255f * Mathf.Clamp01((1.9f * isin - d) / 0.8f)); m[k] = (byte)Mathf.Max(m[k], 235f * Mathf.Clamp01(1.25f - d * 0.55f / isin));
             }
             cukurKirli = true;

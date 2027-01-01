@@ -33,7 +33,7 @@ namespace CepheArkasi.Oyun
         {
             o = GetComponent<OyunYoneticisi>(); kok = GetComponent<UIDocument>().rootVisualElement; kok.pickingMode = PickingMode.Ignore; kok.style.flexGrow = 1f;
             for (int i = 0; i < 5; i++) etiketler.Add(EtiketKur(i));
-            UstCubuk(); AltCubuk(); YanKutu(); PanelKur();
+            UstCubuk(); MiniKur(); AltCubuk(); YanKutu(); BirlikKur(); PanelKur();
             imlec = Stil.Yaz(kok, "", 16f, true); var s = imlec.style; s.position = Position.Absolute; Stil.Yuzey(imlec, "celik_koyu", 14, 0.7f); Stil.Bosluk(imlec, 13f, 7f);
             ipucu = Stil.Yaz(kok, "", 15f); ipucu.AddToClassList("kagit"); s = ipucu.style; s.position = Position.Absolute; s.maxWidth = 390f; s.color = Stil.Ton(ipucu, Stil.Yazi); Stil.Yuzey(ipucu, "kart", 26, 0.75f); Stil.Bosluk(ipucu, 18f, 14f); Stil.Goster(ipucu, false);
             Brifing(); Yenile(); Basarimlar.BildirimKur(kok, () => o.Ses?.Cal("uretildi", 0.6f)); TelgrafKur();
@@ -71,7 +71,7 @@ namespace CepheArkasi.Oyun
 
         void AltCubuk()
         {
-            var u = new VisualElement(); u.pickingMode = PickingMode.Ignore; u.style.position = Position.Absolute; u.style.bottom = 12f; u.style.left = 0f; u.style.right = 0f; u.style.alignItems = Align.Center; kok.Add(u);
+            var u = new VisualElement(); u.pickingMode = PickingMode.Ignore; u.style.position = Position.Absolute; u.style.bottom = 12f; u.style.left = 364f; u.style.right = 0f; u.style.alignItems = Align.Center; kok.Add(u);
             insaSatiri = Stil.Kutu(u, 8f); insaSatiri.style.flexDirection = FlexDirection.Row; insaSatiri.style.marginBottom = 20f; Stil.Goster(insaSatiri, false);
             void A(InsaatAraci a, string m, string alt, string ip, string simge)
             {
@@ -82,7 +82,7 @@ namespace CepheArkasi.Oyun
             A(InsaatAraci.Maden, "Maden", B(YapiTuru.Maden), "Yalnız kömür yatağına kurulur. Trenin ve fabrikanın yakıtını çıkarır.", "maden"); A(InsaatAraci.Fabrika, "Fabrika", B(YapiTuru.Fabrika), "Kömürü trenin taşıyacağı yüke çevirir.", "fabrika"); A(InsaatAraci.Istasyon, "İstasyon", B(YapiTuru.Istasyon), "Trenin yükü indirdiği yer. Yakın cepheler yükü tam alır.", "istasyon"); A(InsaatAraci.Ray, "Ray döşe", "metreyle", "Yapıdan yapıya tıklayarak güzergâhı çiz: maden, fabrika, istasyon.", "tren");
             A(InsaatAraci.Asfalt, "Asfalt döşe", "yolu hızlandırır", "100 metresi 1,2 çelik ve 0,8 kereste. Toprak yolun üstüne tıkla ya da basılı tutup sürükle. Asfaltta kamyon ve tanklar çok daha hızlı gider, ikmal kamyonu daha çok yük taşır, yağmurdan etkilenmez.", "asfalt");
             A(InsaatAraci.Kisla, "Kışla", B(YapiTuru.Kisla), "Yeni asker birlikleri yetiştirir. Uzman sınıfların sınırını 2 artırır.", "kisla"); A(InsaatAraci.TankFabrikasi, "Tank fabrikası", B(YapiTuru.TankFabrikasi), "Orta ve ağır tank üretir.", "tankfab"); A(InsaatAraci.UcakFabrikasi, "Uçak fabrikası", B(YapiTuru.UcakFabrikasi), "Avcı ve bombardıman uçağı üretir.", "ucakfab"); A(InsaatAraci.Sok, "Sök", "malzeme döner", "Yapı ya da ray söker.", "sok");
-            var s = Stil.Sira(u); InsaDugmesi = Stil.Dugme(s, "İNŞA ET", () => { InsaAc(!InsaAcik); Tik(); }, 20f, null, null, "insa"); RaporDugmesi = Stil.Dugme(s, "RAPORLAR", () => { YanAc("rapor"); Tik(); }, 20f, null, null, "rapor"); gunlukDugmesi = Stil.Dugme(s, "GÜNLÜK", () => { YanAc("gunluk"); Tik(); }, 20f, null, null, "gunluk");
+            var s = Stil.Sira(u); s.style.marginRight = 360f; InsaDugmesi = Stil.Dugme(s, "İNŞA ET", () => { InsaAc(!InsaAcik); Tik(); }, 20f, null, null, "insa"); RaporDugmesi = Stil.Dugme(s, "RAPORLAR", () => { YanAc("rapor"); Tik(); }, 20f, null, null, "rapor"); gunlukDugmesi = Stil.Dugme(s, "GÜNLÜK", () => { YanAc("gunluk"); Tik(); }, 20f, null, null, "gunluk");
             foreach (var d in new[] { InsaDugmesi, RaporDugmesi, gunlukDugmesi }) { d.style.height = 54f; d.style.minWidth = 176f; }
             hatDurumu = Stil.Daktilo(s, "", 16f); hatDurumu.AddToClassList("kagit"); Stil.Yuzey(hatDurumu, "not", 34, 0.7f); Stil.Bosluk(hatDurumu, 20f, 14f); hatDurumu.style.marginLeft = 10f;
             BaslatDugmesi = Stil.Dugme(kok, "SAVAŞI BAŞLAT", () => { M.SavasiBaslat(); o.Insaat.Sec(InsaatAraci.Yok); InsaAc(false); YanKapat(); o.Ses?.Cal("basla"); panelNo = -1; Yenile(); }, 25f, Stil.Kirmizi, null, "cephe"); BaslatDugmesi.style.position = Position.Absolute; BaslatDugmesi.style.right = 16f; BaslatDugmesi.style.bottom = 12f; BaslatDugmesi.style.width = 350f; BaslatDugmesi.style.height = 70f; Stil.Harf(BaslatDugmesi, "Sablon");
@@ -113,7 +113,7 @@ namespace CepheArkasi.Oyun
             Stil.Daktilo(sol, $"HAREKÂT EMRİ No. {o.bolum + 1}", 18f, Stil.Soluk); Stil.Sablon(sol, Oturum.Baslik[o.bolum], 58f).style.marginTop = -4f; Stil.Daktilo(sol, Oturum.Tarih[o.bolum] + "  ·  zorluk: " + Oturum.Zorluk, 19f, Stil.Sari); Stil.Cizgi(sol, 8f, 12f, 2f); Stil.Daktilo(sol, Oturum.Brifing[o.bolum], 19f);
             var ft = new VisualElement(); ft.style.width = 380f; ft.style.flexShrink = 0f; ust.Add(ft); var fo = Stil.Resim(ft, "foto_" + Ayar.Haritalar[o.bolum], 372f, 250f, 1.6f, true); Stil.Kenar(fo, new Color(0.95f, 0.92f, 0.82f), 10f); fo.style.marginTop = 10f; var at = Stil.Resim(ft, "atas", 50f, 106f, -5f); at.style.position = Position.Absolute; at.style.left = 46f; at.style.top = -20f; Stil.Muhur(u, "d_gizli", 200f, 94f, -8f, 462f, 40f, 0.85f);
             AskerTanitimi(u);
-            Stil.Yaz(u, "Haritada neye sol tıklarsan onun dosyası açılır: cephe, maden, fabrika, tren, havaalanı, depo.  Kamera: WASD ve tekerlek.", 16f, false, Stil.Soluk).style.marginTop = 12f;
+            Stil.Yaz(u, "Haritada neye sol tıklarsan onun dosyası açılır: cephe, maden, fabrika, tren, havaalanı, depo.  Kamera: WASD ve tekerlek, Alt basılıyken fareyle etrafa bakılır, B üsse döner.", 16f, false, Stil.Soluk).style.marginTop = 12f;
             var a = Stil.Sira(u); a.style.marginTop = 14f;
             var b = Stil.Dugme(a, Oturum.OgreticiAcik ? "ÖĞRETİCİYLE BAŞLA" : "HARİTAYI AÇ", () => { BrifingKapat(); o.Ogretici.Basla(Oturum.OgreticiAcik); Tik(); }, 25f, Stil.Kirmizi, null, Oturum.OgreticiAcik ? "ogretici" : "cephe"); b.style.height = 60f; b.style.flexGrow = 1f;
             var t = Stil.Dugme(a, Oturum.OgreticiAcik ? "Öğreticisiz oyna" : "Öğreticiyi aç ve başla", () => { Oturum.OgreticiAcik = !Oturum.OgreticiAcik; BrifingKapat(); o.Ogretici.Basla(Oturum.OgreticiAcik); Tik(); }, 20f); t.style.height = 60f; t.style.width = 320f;
@@ -179,13 +179,13 @@ namespace CepheArkasi.Oyun
             if (f != null && kok.panel != null)
             {
                 Vector2 p = f.position.ReadValue(); p.y = Screen.height - p.y; Vector2 q = RuntimePanelUtils.ScreenToPanel(kok.panel, p); FareArayuzde = kok.panel.Pick(q) != null;
-                bool insa = o.Insaat.Arac != InsaatAraci.Yok; string m = insa ? o.Insaat.Aciklama : S.UstYazi; Stil.Goster(imlec, m.Length > 0 && !FareArayuzde && !brifingAcik); if (m.Length > 0) { imlec.text = m; imlec.style.left = q.x + 20f; imlec.style.top = q.y + 14f; imlec.style.color = !insa ? Stil.Yazi : o.Insaat.Uygun ? Stil.Yesil : new Color(1f, 0.55f, 0.45f); }
+                bool insa = o.Insaat.Arac != InsaatAraci.Yok; string m = CepheKamerasi.SerbestBakis ? "" : insa ? o.Insaat.Aciklama : S.UstYazi; Stil.Goster(imlec, m.Length > 0 && !FareArayuzde && !brifingAcik); if (m.Length > 0) { imlec.text = m; imlec.style.left = q.x + 20f; imlec.style.top = q.y + 14f; imlec.style.color = !insa ? Stil.Yazi : o.Insaat.Uygun ? Stil.Yesil : new Color(1f, 0.55f, 0.45f); }
             }
             var ib = Stil.Ipucu; Stil.Goster(ipucu, ib != null && ib.panel != null);
             if (ib != null && ib.panel != null)
             {
                 ipucu.text = ib.tooltip; ipucu.BringToFront(); var w = ib.worldBound; float bw = ipucu.resolvedStyle.width, bh = ipucu.resolvedStyle.height, kw = kok.resolvedStyle.width, kh = kok.resolvedStyle.height; if (float.IsNaN(bw)) { bw = 380f; bh = 60f; }
-                bool panelde = panel.worldBound.Contains(w.center); ipucu.style.left = Mathf.Clamp(panelde ? panel.worldBound.xMin - bw - 8f : w.xMax + 10f + bw > kw ? w.xMin - bw - 10f : w.xMax + 10f, 4f, Mathf.Max(4f, kw - bw - 4f)); ipucu.style.top = Mathf.Clamp(w.yMin - (w.yMin > kh * 0.8f ? bh + 6f : 0f), 4f, Mathf.Max(4f, kh - bh - 4f));
+                bool panelde = panel.worldBound.Contains(w.center) || birlikKutu.worldBound.Contains(w.center); ipucu.style.left = Mathf.Clamp(panelde ? panel.worldBound.xMin - bw - 8f : w.xMax + 10f + bw > kw ? w.xMin - bw - 10f : w.xMax + 10f, 4f, Mathf.Max(4f, kw - bw - 4f)); ipucu.style.top = Mathf.Clamp(w.yMin - (w.yMin > kh * 0.8f ? bh + 6f : 0f), 4f, Mathf.Max(4f, kh - bh - 4f));
             }
             var k = Keyboard.current; if (k != null && k.escapeKey.wasPressedThisFrame) EscTusu(); if (k != null && !Pencere.Acik && k.spaceKey.wasPressedThisFrame && M.Durum == MacDurumu.Savas) M.DurdurmayiDegistir();
             yenile -= Time.unscaledDeltaTime; if (yenile <= 0f) { yenile = 0.12f; Yenile(); }
@@ -201,7 +201,7 @@ namespace CepheArkasi.Oyun
                 if (var) { o.Bolge(i, out var y, out _); e = c.WorldToScreenPoint(y + Vector3.up * 7f); var = e.z > 0f && e.x > -60f && e.x < Screen.width + 60f && e.y > 40f && e.y < Screen.height * 1.02f; }
                 Stil.Goster(k.e, var); if (!var) continue;
                 Vector2 p = RuntimePanelUtils.ScreenToPanel(kok.panel, new Vector2(e.x, Screen.height - e.y)); float h = k.e.resolvedStyle.height; if (float.IsNaN(h)) h = 54f;
-                k.e.style.left = Mathf.Clamp(p.x - 107f, 8f, gen - 222f); k.e.style.top = Mathf.Clamp(p.y - h - 26f, 122f, yuk - 170f);
+                k.e.style.left = Mathf.Clamp(p.x - 107f, 8f, gen - 222f); k.e.style.top = Mathf.Clamp(p.y - h - 26f, 122f, yuk - 170f); k.e.style.opacity = CepheKamerasi.SerbestBakis ? 0.55f : 1f;
             }
         }
 
@@ -219,7 +219,7 @@ namespace CepheArkasi.Oyun
             cekil.text = M.Ayar.Cikarma ? "Gemilere al" : "Geri çekil"; Stil.Goster(cekil, savas && M.CekilmeHakki); Stil.Goster(hizliCekil, savas && M.HizliHatEngeli == null); Stil.Goster(BaslatDugmesi, Plan && !brifingAcik); BaslatDugmesi.text = M.Durum == MacDurumu.IkinciHatPlanlama ? "İKİNCİ HATTI BAŞLAT" : M.Ayar.Cikarma ? "ÇIKARMAYI BAŞLAT" : "SAVAŞI BAŞLAT"; BaslatDugmesi.SetEnabled(M.Bolgeler.Any(b => b.Kuvvet > 0));
             string uy = Time.unscaledTime < uyariSonu ? uyariMetni : M.Durduruldu ? "DURDURULDU" : M.Dalgalar.Count > 0 ? "BOMBARDIMAN GELİYOR: " + string.Join(", ", M.Dalgalar.Select(d => Hedef.Ad(M, d.Hedef))) : ""; uyari.text = uy; Stil.Goster(uyariKutu, uy.Length > 0);
             bool hv = savas && Time.unscaledTime - o.SonOlayZamani < 6f && M.Dalgalar.Count == 0 && telgraf == null; haber.text = o.SonOlay; Stil.Goster(haberKutu, hv);
-            panel.style.maxHeight = InsaAcik ? 760f : 906f; Insaat(); Yan(savas); PanelYenile();
+            BirlikYenile(); PaneliYerlestir(); Insaat(); Yan(savas); PanelYenile();
             for (int i = 0; i < M.Bolgeler.Length && i < etiketler.Count; i++) EtiketYenile(etiketler[i], M.Bolgeler[i], savas);
         }
 
@@ -230,7 +230,7 @@ namespace CepheArkasi.Oyun
 
         void EtiketYenile(Etiket k, Bolge b, bool savas)
         {
-            bool cik = M.Ayar.Cikarma, secili = S != null && (S.Tur == SecimTuru.Bolge && S.Sira == k.i || S.Tasinan != null); k.ad.text = b.Ad; float g = BizimGuc(b), d = DusmanGucu(b); Color c = new Color(1f, 1f, 1f, 0.14f);
+            bool cik = M.Ayar.Cikarma, secili = S != null && (S.Tur == SecimTuru.Bolge && S.Sira == k.i || S.Tasinan != null); k.ad.text = $"{k.i + 1} · {b.Ad}"; float g = BizimGuc(b), d = DusmanGucu(b); Color c = new Color(1f, 1f, 1f, 0.14f);
             if (savas)
             {
                 if (DusmanGizli || b.DusmanKuvvet <= 0) k.guc.text = $"Gücün {g:0.0}" + (M.Hava == HavaDurumu.Sis ? " · sis" : b.DusmanKuvvet <= 0 ? " · düşman yok" : "");

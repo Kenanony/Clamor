@@ -43,6 +43,11 @@ namespace CepheArkasi.Oyun
         OyunYoneticisi o; Birlikler birlik; Mesh bombaAg; Material bombaMal; Vector3 pistA, pistB, pistYon; const float PistBoy = 118f, PistEn = 13f;
         readonly Dictionary<Filo, List<Ucak>> filolar = new Dictionary<Filo, List<Ucak>>(); readonly Dictionary<Bombaci, Ucak> bombacilar = new Dictionary<Bombaci, Ucak>();
         readonly List<Kol> kollar = new List<Kol>(); readonly List<Ucak> dusen = new List<Ucak>(); readonly List<Bomba> bombalar = new List<Bomba>(); readonly List<object> sil = new List<object>();
+        public Vector3? Yeri(Filo f, int k) => filolar.TryGetValue(f, out var l) && k < l.Count && l[k].t != null ? l[k].t.position : (Vector3?)null;
+        public Vector3? Yeri(Bombaci b) => bombacilar.TryGetValue(b, out var u) && u.t != null ? u.t.position : (Vector3?)null;
+        public bool Havada(Filo f, int k) => filolar.TryGetValue(f, out var l) && k < l.Count && !l[k].yerde;
+        public bool Havada(Bombaci b) => bombacilar.TryGetValue(b, out var u) && !u.yerde;
+        public void Dusmanlar(List<Vector3> l) { foreach (var k in kollar) foreach (var u in k.u) if (u != null && u.t != null) l.Add(u.t.position); }
         /// <summary>Deneme kamerasının izleyeceği uçaklar.</summary>
         public Transform Izle(string ne)
         {
@@ -106,10 +111,12 @@ namespace CepheArkasi.Oyun
             pistA = o.Zemin(pistA); pistB = o.Zemin(pistB);
             // Sıkışmış toprak şerit, iki yanında beyaz işaretler.
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var u = new List<int>(); Vector3 sg = Vector3.Cross(Vector3.up, pistYon); int n = 40;
-            for (int i = 0; i <= n; i++) for (int e = 0; e <= 6; e++) { float yy = Mathf.Lerp(-5f, PistBoy + 5f, i / (float)n), xx = (e - 3) * 2.1f + Mathf.Sin(i * 2.3f + e) * (e == 0 || e == 6 ? 0.5f : 0f); var p = o.Zemin(pistA + pistYon * yy + sg * xx); p.y += 0.06f; v.Add(p); uv.Add(new Vector2(xx / 15f + 0.13f * Mathf.Sin(yy * 0.05f), yy / 15f)); if (i < n && e < 6) { int q = i * 7 + e; u.AddRange(new[] { q, q + 7, q + 1, q + 1, q + 7, q + 8 }); } }
-            var ag = new Mesh { name = "Pist" }; ag.SetVertices(v); ag.SetUVs(0, uv); ag.SetTriangles(u, 0); ag.RecalculateNormals(); ag.RecalculateBounds(); var g = new GameObject("Pist"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = ag; g.AddComponent<MeshRenderer>().sharedMaterial = o.varliklar.pist;
+            for (int i = 0; i <= n; i++) for (int e = 0; e <= 6; e++) { float yy = Mathf.Lerp(-5f, PistBoy + 5f, i / (float)n), xx = (e - 3) * 2.1f + Mathf.Sin(i * 2.3f + e) * (e == 0 || e == 6 ? 0.5f : 0f); var p = o.Zemin(pistA + pistYon * yy + sg * xx); p.y += 0.06f; v.Add(p); uv.Add(new Vector2(xx / 6f + 0.3f * Mathf.Sin(yy * 0.05f), yy / 6f)); if (i < n && e < 6) { int q = i * 7 + e; u.AddRange(new[] { q, q + 7, q + 1, q + 1, q + 7, q + 8 }); } }
+            var ag = new Mesh { name = "Pist" }; ag.SetVertices(v); ag.SetUVs(0, uv); ag.SetTriangles(u, 0); ag.RecalculateNormals(); ag.RecalculateBounds(); var g = new GameObject("Pist"); g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = ag; g.AddComponent<MeshRenderer>().sharedMaterial = PistMal();
             for (int i = 0; i <= 6; i++) foreach (int s in new[] { -1, 1 }) { var k = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(k.GetComponent<Collider>()); k.transform.SetParent(g.transform, false); k.transform.SetPositionAndRotation(o.Zemin(pistA + pistYon * (i * PistBoy / 6f) + sg * (s * 7.4f)) + Vector3.up * 0.12f, Quaternion.LookRotation(pistYon)); k.transform.localScale = new Vector3(0.35f, 0.25f, 2.6f); k.GetComponent<Renderer>().sharedMaterial = o.varliklar.levha; }
         }
+        /// <summary>Silindirlenmiş toprak: kesekleri küçük, rengi çevresine yakın.</summary>
+        Material PistMal() { var m = new Material(o.varliklar.pist); m.SetColor("_BaseColor", m.GetColor("_BaseColor") * new Color(0.80f, 0.82f, 0.84f, 1f)); if (m.HasProperty("_BumpScale")) m.SetFloat("_BumpScale", 0.3f); if (m.HasProperty("_OcclusionStrength")) m.SetFloat("_OcclusionStrength", 0.25f); return m; }
         float Ort(Vector3 p, Vector3 y) { float h = 0f; for (int i = 0; i < 5; i++) { var q = p + y * (i * 7f); h += o.Yukseklik(q.x, q.z) / 5f; } return h; }
         static List<Vector3> Ara(List<Vector3> c) { var l = new List<Vector3>(); for (int i = 0; i <= 45; i++) l.Add(Vector3.Lerp(c[0], c[1], i / 45f)); return l; }
         Vector3 Park(int filo, int k) { var y = o.Harita.meydan; return o.Zemin(y.x + 8f + k * 15f, y.z + (filo == 0 ? 13f : filo == 1 ? -7f : -27f)); }

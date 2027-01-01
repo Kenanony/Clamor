@@ -6,7 +6,7 @@ namespace CepheArkasi.Oyun
     /// <summary>Kamyon ve tankların yolu: yolları seçer, binalara girmez, rayı yalnız hemzemin geçitten aşar.</summary>
     public sealed class YolBulucu
     {
-        const float G = 4.5f; const int Nx = 240, Nz = 180; const float X0 = -540f, Z0 = -400f; const float Duvar = 900f;
+        const float G = 4.5f; const int Nx = 240, Nz = 273; const float X0 = -540f, Z0 = -818f; const float Duvar = 900f;
         readonly OyunYoneticisi o; readonly float[] taban = new float[Nx * Nz], bedel = new float[Nx * Nz], yol = new float[Nx * Nz]; readonly bool[] yolda = new bool[Nx * Nz]; readonly Dictionary<(int, int), List<Vector3>> bellek = new Dictionary<(int, int), List<Vector3>>(); int surum = -1;
         readonly float[] g = new float[Nx * Nz]; readonly int[] once = new int[Nx * Nz]; readonly bool[] bitti = new bool[Nx * Nz]; readonly List<(float f, int k)> yigin = new List<(float, int)>();
 
